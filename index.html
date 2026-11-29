@@ -78,13 +78,13 @@
         <div class="pointer-events-auto flex items-center gap-3 rounded-2xl bg-slate-900/85 px-4 py-2.5 shadow-2xl border border-white/15 backdrop-blur-md">
             <div class="flex items-center gap-2">
                 <span class="h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                <span id="nearTeamLabel" class="text-xs sm:text-sm font-extrabold tracking-wide text-emerald-300">VOUS & ALEX</span>
+                <span id="nearTeamLabel" class="text-xs sm:text-sm font-extrabold tracking-wide text-emerald-300">VOUS & NATHALIE</span>
                 <span id="nearScoreEl" class="ml-1 rounded-xl bg-emerald-500/20 px-2.5 py-0.5 text-lg sm:text-xl font-black text-white border border-emerald-400/30">0</span>
             </div>
             <span class="text-xs font-black text-slate-400">VS</span>
             <div class="flex items-center gap-2">
                 <span id="farScoreEl" class="mr-1 rounded-xl bg-amber-500/20 px-2.5 py-0.5 text-lg sm:text-xl font-black text-white border border-amber-400/30">0</span>
-                <span id="farTeamLabel" class="text-xs sm:text-sm font-extrabold tracking-wide text-amber-300">MAYA & KAI</span>
+                <span id="farTeamLabel" class="text-xs sm:text-sm font-extrabold tracking-wide text-amber-300">DANIEL & MARIE</span>
                 <span class="h-3 w-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
             </div>
             <div class="hidden md:flex items-center gap-1.5 border-l border-white/15 pl-3 text-[11px] font-bold text-slate-300">
@@ -140,17 +140,8 @@
                     VITESSE BALLE
                 </label>
                 <div class="flex items-center gap-2">
-                    <input id="ballSpeedSlider" type="range" min="0.25" max="1.25" step="0.05" value="0.90" class="w-24 sm:w-20">
-                    <span id="ballSpeedVal" class="text-xs font-black text-white w-9 text-right">90%</span>
-                </div>
-            </div>
-            <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
-                <label id="zoomSliderLabel" for="kitchenZoomSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 whitespace-nowrap">
-                    ZOOM CUISINE
-                </label>
-                <div class="flex items-center gap-2">
-                    <input id="kitchenZoomSlider" type="range" min="0" max="2.0" step="0.1" value="1.2" class="w-24 sm:w-20">
-                    <span id="kitchenZoomVal" class="text-xs font-black text-white w-10 text-right">120%</span>
+                    <input id="ballSpeedSlider" type="range" min="0.25" max="1.25" step="0.05" value="0.60" class="w-24 sm:w-20">
+                    <span id="ballSpeedVal" class="text-xs font-black text-white w-9 text-right">60%</span>
                 </div>
             </div>
             <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
@@ -198,7 +189,7 @@
                 Pickleball 3D — Double
             </h1>
             <p id="modalDesc" class="mt-2 text-sm leading-relaxed text-slate-300">
-                Faites équipe avec <strong class="text-emerald-300">Alex</strong> contre <strong class="text-amber-300">Maya & Kai</strong> dans un match officiel en 15 points (écart de 2).
+                Faites équipe avec <strong class="text-emerald-300">Nathalie</strong> contre <strong class="text-amber-300">Daniel & Marie</strong> dans un match officiel en 15 points (écart de 2).
             </p>
 
             <div id="modalRulesList" class="mt-4 space-y-2 rounded-2xl bg-slate-950/70 p-4 text-xs sm:text-sm text-slate-200 border border-white/10">
@@ -233,7 +224,7 @@
                 VICTOIRE !
             </div>
             <h2 id="gameOverTitle" class="mt-3 text-2xl sm:text-3xl font-black text-white">
-                Vous & Alex remportez le match !
+                Vous & Nathalie remportez le match !
             </h2>
             <p id="finalScoreText" class="mt-2 text-lg font-extrabold text-amber-300">
                 15 — 11
@@ -273,8 +264,8 @@
         let lang = 'fr';
         const I18N = {
             fr: {
-                nearTeam: 'VOUS & ALEX',
-                farTeam: 'MAYA & KAI',
+                nearTeam: 'VOUS & NATHALIE',
+                farTeam: 'DANIEL & MARIE',
                 targetPts: '15 PTS (ÉCART 2)',
                 restartBtn: 'REJOUER',
                 rulesBtn: 'RÈGLES',
@@ -287,7 +278,6 @@
                 modalHandLabel: 'Main dominante (Vous) :',
                 power: 'PUISSANCE',
                 speedLabel: 'VITESSE BALLE',
-                zoomLabel: 'ZOOM CUISINE',
                 errorLabel: 'FAUTES IA',
                 servingTag: '★ AU SERVICE',
                 phaseServe: (name) => `SERVICE : ${name}`,
@@ -303,12 +293,12 @@
                 faultServeOut: 'SERVICE FAUTE (HORS ZONE) !',
                 faultNet: 'BALLE DANS LE FILET !',
                 faultOut: 'BALLE DEHORS (OUT) !',
-                faultDoubleBounce: 'DEUX REBONDS !',
+                faultDoubleBounce: 'BALLE NON RETOURNÉE !',
                 faultTwoBounceVolley: 'FAUTE : RÈGLE DES DEUX REBONDS !',
                 faultKitchenVolley: 'FAUTE DE CUISINE (VOLÉE DANS LA ZONE) !',
                 pointScoredBy: (team) => `Point pour ${team}`,
                 modalTitle: 'Pickleball 3D — Double',
-                modalDesc: 'Faites équipe avec <strong class="text-emerald-300">Alex</strong> contre <strong class="text-amber-300">Maya & Kai</strong> dans un match officiel en 15 points (écart de 2).',
+                modalDesc: 'Faites équipe avec <strong class="text-emerald-300">Nathalie</strong> contre <strong class="text-amber-300">Daniel & Marie</strong> dans un match officiel en 15 points (écart de 2).',
                 rulesHtml: `
                     <div>🎯 <strong>Déplacement & Visée :</strong> Bougez la souris ou glissez le doigt pour déplacer votre joueur.</div>
                     <div>🎾 <strong>Règle des Deux Rebonds :</strong> Le service et le retour doivent chacun rebondir une fois avant toute volée.</div>
@@ -318,14 +308,14 @@
                 startBtn: 'ENTRER SUR LE TERRAIN',
                 victory: 'VICTOIRE !',
                 defeat: 'DÉFAITE',
-                winTitle: 'Vous & Alex remportez le match !',
-                loseTitle: 'Maya & Kai remportent le match !',
+                winTitle: 'Vous & Nathalie remportez le match !',
+                loseTitle: 'Daniel & Marie remportent le match !',
                 playAgain: 'REJOUER UN MATCH',
-                names: { human: 'VOUS', partner: 'ALEX', opp1: 'MAYA', opp2: 'KAI' }
+                names: { human: 'VOUS', partner: 'NATHALIE', opp1: 'DANIEL', opp2: 'MARIE' }
             },
             en: {
-                nearTeam: 'YOU & ALEX',
-                farTeam: 'MAYA & KAI',
+                nearTeam: 'YOU & NATHALIE',
+                farTeam: 'DANIEL & MARIE',
                 targetPts: '15 PTS (WIN BY 2)',
                 restartBtn: 'RESTART',
                 rulesBtn: 'RULES',
@@ -338,7 +328,6 @@
                 modalHandLabel: 'Your Playing Hand:',
                 power: 'POWER',
                 speedLabel: 'BALL SPEED',
-                zoomLabel: 'KITCHEN ZOOM',
                 errorLabel: 'AI ERRORS',
                 servingTag: '★ SERVING',
                 phaseServe: (name) => `SERVING: ${name}`,
@@ -354,12 +343,12 @@
                 faultServeOut: 'SERVE OUT OF BOUNDS!',
                 faultNet: 'BALL IN THE NET!',
                 faultOut: 'BALL OUT OF BOUNDS!',
-                faultDoubleBounce: 'DOUBLE BOUNCE!',
+                faultDoubleBounce: 'FAILED TO RETURN THE BALL!',
                 faultTwoBounceVolley: 'TWO-BOUNCE RULE VIOLATION!',
                 faultKitchenVolley: 'NON-VOLLEY ZONE (KITCHEN) FAULT!',
                 pointScoredBy: (team) => `Point to ${team}`,
                 modalTitle: '3D Doubles Pickleball',
-                modalDesc: 'Team up with <strong class="text-emerald-300">Alex</strong> against <strong class="text-amber-300">Maya & Kai</strong> in an official 15-point match (win by 2).',
+                modalDesc: 'Team up with <strong class="text-emerald-300">Nathalie</strong> against <strong class="text-amber-300">Daniel & Marie</strong> in an official 15-point match (win by 2).',
                 rulesHtml: `
                     <div>🎯 <strong>Move & Aim:</strong> Move mouse or drag your finger to position your player.</div>
                     <div>🎾 <strong>Two-Bounce Rule:</strong> Both the serve and the return must bounce once before any volley.</div>
@@ -369,10 +358,10 @@
                 startBtn: 'STEP ONTO COURT',
                 victory: 'VICTORY!',
                 defeat: 'DEFEAT',
-                winTitle: 'You & Alex Win the Match!',
-                loseTitle: 'Maya & Kai Win the Match!',
+                winTitle: 'You & Nathalie Win the Match!',
+                loseTitle: 'Daniel & Marie Win the Match!',
                 playAgain: 'PLAY AGAIN',
-                names: { human: 'YOU', partner: 'ALEX', opp1: 'MAYA', opp2: 'KAI' }
+                names: { human: 'YOU', partner: 'NATHALIE', opp1: 'DANIEL', opp2: 'MARIE' }
             }
         };
 
@@ -473,26 +462,49 @@
         scene.background = new THREE.Color('#0c172a');
 
         const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 120);
-        camera.position.copy(BASE_CAM_POS);
-        camera.lookAt(BASE_CAM_LOOK);
 
-        const hemiLight = new THREE.HemisphereLight('#ffffff', '#1e3a5f', 0.92);
+        function fitCameraToViewport() {
+            const aspect = window.innerWidth / window.innerHeight;
+            camera.aspect = aspect;
+            if (aspect < 1.0) {
+                // Portrait phone screen (e.g. Samsung Chrome): widen FOV & pull back so full near baseline & sidelines fit cleanly
+                const portraitScale = THREE.MathUtils.clamp(0.62 / Math.max(aspect, 0.42), 1.0, 1.48);
+                camera.fov = THREE.MathUtils.clamp(52 * Math.pow(portraitScale, 0.42), 52, 66);
+                BASE_CAM_POS.set(0, 7.65 * Math.pow(portraitScale, 0.35), 14.9 * Math.pow(portraitScale, 0.48));
+                BASE_CAM_LOOK.set(0, 0.35, 0.35);
+            } else {
+                camera.fov = 48;
+                BASE_CAM_POS.set(0, 6.85, 13.85);
+                BASE_CAM_LOOK.set(0, 0.45, -0.35);
+            }
+            camera.position.copy(BASE_CAM_POS);
+            camera.lookAt(BASE_CAM_LOOK);
+            camera.updateProjectionMatrix();
+        }
+        fitCameraToViewport();
+
+        // Stadium Lighting (restored so cartoon players, paddles & neon green ball render brightly)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+        scene.add(ambientLight);
+
+        const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a8a, 0.55);
+        hemiLight.position.set(0, 18, 0);
         scene.add(hemiLight);
 
-        const dirLight = new THREE.DirectionalLight('#fffbeb', 0.95);
-        dirLight.position.set(8, 16, 10);
-        dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 2048;
-        dirLight.shadow.mapSize.height = 2048;
-        dirLight.shadow.camera.near = 1;
-        dirLight.shadow.camera.far = 45;
-        const dShadow = 11;
-        dirLight.shadow.camera.left = -dShadow;
-        dirLight.shadow.camera.right = dShadow;
-        dirLight.shadow.camera.top = dShadow;
-        dirLight.shadow.camera.bottom = -dShadow;
-        dirLight.shadow.bias = -0.0005;
-        scene.add(dirLight);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        sunLight.position.set(7, 16, 11);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 2;
+        sunLight.shadow.camera.far = 42;
+        const d = 11;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
 
         // =========================================================================
         // 5. BUILD TOURNAMENT COURT, LINES, NET & STADIUM SURROUNDINGS
@@ -1118,29 +1130,29 @@
                 tagBg: 'rgba(5, 150, 105, 0.92)', accessory: 'visor', handedness: 'right'
             }),
             partner: createCartoonPlayer({
-                id: 'partner', team: 'near', isHuman: false, displayName: 'ALEX',
+                id: 'partner', team: 'near', isHuman: false, displayName: 'NATHALIE',
                 skinColor: '#e0ac69', jerseyColor: '#0284c7', shortsColor: '#0f172a',
                 shoeColor: '#38bdf8', hairColor: '#451a03', paddleColor: '#38bdf8',
-                tagBg: 'rgba(2, 132, 199, 0.92)', accessory: 'none', handedness: 'right'
+                tagBg: 'rgba(2, 132, 199, 0.92)', accessory: 'ponytail', handedness: 'right'
             }),
             opp1: createCartoonPlayer({
-                id: 'opp1', team: 'far', isHuman: false, displayName: 'MAYA',
+                id: 'opp1', team: 'far', isHuman: false, displayName: 'DANIEL',
                 skinColor: '#d99b66', jerseyColor: '#d97706', shortsColor: '#1e1b4b',
                 shoeColor: '#f59e0b', hairColor: '#1c1917', paddleColor: '#f59e0b',
-                tagBg: 'rgba(217, 119, 6, 0.92)', accessory: 'ponytail', handedness: 'right'
+                tagBg: 'rgba(217, 119, 6, 0.92)', accessory: 'headband', handedness: 'right'
             }),
             opp2: createCartoonPlayer({
-                id: 'opp2', team: 'far', isHuman: false, displayName: 'KAI',
+                id: 'opp2', team: 'far', isHuman: false, displayName: 'MARIE',
                 skinColor: '#c68642', jerseyColor: '#e11d48', shortsColor: '#1e1b4b',
                 shoeColor: '#fb7185', hairColor: '#09090b', paddleColor: '#fb7185',
-                tagBg: 'rgba(225, 29, 72, 0.92)', accessory: 'headband', handedness: 'right'
+                tagBg: 'rgba(225, 29, 72, 0.92)', accessory: 'ponytail', handedness: 'right'
             })
         };
 
-        function updateOverheadTags(hideForZoom = false) {
+        function updateOverheadTags() {
             const t = I18N[lang];
             Object.values(players).forEach(p => {
-                p.nameSprite.visible = !hideForZoom;
+                p.nameSprite.visible = true;
                 const baseName = t.names[p.id];
                 const isServer = (state.serverId === p.id && state.phase === 'PRE_SERVE');
                 const label = isServer ? `${baseName} ${t.servingTag}` : baseName;
@@ -1148,7 +1160,7 @@
                     p.lastLabel = label;
                     p.mesh.remove(p.nameSprite);
                     p.nameSprite = createNameSprite(label, isServer ? 'rgba(16, 185, 129, 0.98)' : p.tagBg);
-                    p.nameSprite.visible = !hideForZoom;
+                    p.nameSprite.visible = true;
                     p.mesh.add(p.nameSprite);
                 }
             });
@@ -1171,10 +1183,8 @@
             serveLandedInBox: false,
             pointWinner: null,
             aiServeDelay: 0,
-            ballSpeedMult: 0.90,
-            kitchenZoomMult: 1.20,
+            ballSpeedMult: 0.60,
             aiErrorRate: 0.11,
-            currentZoomBlend: 0,
             modalOpen: true
         };
 
@@ -1270,7 +1280,7 @@
             state.serveLandedInBox = false;
             state.aiServeDelay = (state.serverId !== 'human') ? 1.05 : 0;
 
-            updateOverheadTags(false);
+            updateOverheadTags();
             updateHUD();
         }
 
@@ -1306,55 +1316,143 @@
 
         function handleFault(reasonText, rallyWinner) {
             if (state.phase === 'POINT_OVER' || state.phase === 'GAME_OVER') return;
-            state.phase = 'POINT_OVER';
-            state.pointWinner = rallyWinner;
             ball.active = false;
-            human.isCharging = false;
-            document.getElementById('powerMeterWrap').classList.add('hidden');
+            ball.vel.set(0, 0, 0);
+            state.pointWinner = rallyWinner;
+            state.phase = 'POINT_OVER';
 
             const t = I18N[lang];
-            const isNearWinner = (rallyWinner === 'near');
-            playWhistle(isNearWinner);
+            const wasServingTeam = (state.servingTeam === rallyWinner);
 
-            // Rally Scoring: Winner of rally scores 1 point and serves next
-            state.score[rallyWinner] += 1;
+            if (wasServingTeam) {
+                state.score[rallyWinner] += 1;
+                const evenScore = (state.score[rallyWinner] % 2 === 0);
+                if (rallyWinner === 'near') {
+                    const partnerId = getPartnerId(state.serverId);
+                    state.nearRightPlayer = evenScore ? state.serverId : partnerId;
+                } else {
+                    const partnerId = getPartnerId(state.serverId);
+                    state.farRightPlayer = evenScore ? state.serverId : partnerId;
+                }
+            } else {
+                // Rally scoring: receiving team also wins a point & side-out serve
+                state.score[rallyWinner] += 1;
+                state.servingTeam = rallyWinner;
+                const evenScore = (state.score[rallyWinner] % 2 === 0);
+                if (rallyWinner === 'near') {
+                    const nearLeftId = (state.nearRightPlayer === 'human') ? 'partner' : 'human';
+                    state.serverId = evenScore ? state.nearRightPlayer : nearLeftId;
+                } else {
+                    const farLeftId = (state.farRightPlayer === 'opp1') ? 'opp2' : 'opp1';
+                    state.serverId = evenScore ? state.farRightPlayer : farLeftId;
+                }
+            }
 
-            // Check Win Condition (15 pts, win by 2)
-            const sN = state.score.near;
-            const sF = state.score.far;
-            if ((sN >= state.targetScore || sF >= state.targetScore) && Math.abs(sN - sF) >= 2) {
+            const winnerLabel = (rallyWinner === 'near') ? t.nearTeam : t.farTeam;
+            playWhistle(rallyWinner === 'near');
+            updateHUD();
+
+            // Check match victory (15 pts, win by 2)
+            const sNear = state.score.near;
+            const sFar = state.score.far;
+            if ((sNear >= state.targetScore || sFar >= state.targetScore) && Math.abs(sNear - sFar) >= 2) {
                 state.phase = 'GAME_OVER';
-                updateHUD();
-                const winModal = document.getElementById('gameOverModal');
-                document.getElementById('winnerBadge').textContent = isNearWinner ? t.victory : t.defeat;
-                document.getElementById('gameOverTitle').textContent = isNearWinner ? t.winTitle : t.loseTitle;
-                document.getElementById('finalScoreText').textContent = `${sN} — ${sF}`;
-                winModal.classList.remove('hidden');
+                const nearWon = (sNear > sFar);
+                document.getElementById('winnerBadge').textContent = nearWon ? t.victory : t.defeat;
+                document.getElementById('gameOverTitle').textContent = nearWon ? t.winTitle : t.loseTitle;
+                document.getElementById('finalScoreText').textContent = `${sNear} — ${sFar}`;
+                document.getElementById('gameOverModal').classList.remove('hidden');
                 return;
             }
 
-            const wasServingTeam = (state.servingTeam === rallyWinner);
-            if (wasServingTeam) {
-                // Same server continues and switches Right/Left sides
-                if (rallyWinner === 'near') {
-                    state.nearRightPlayer = getPartnerId(state.nearRightPlayer);
-                } else {
-                    state.farRightPlayer = getPartnerId(state.farRightPlayer);
-                }
-            } else {
-                // Side-out: Rally winner becomes serving team; server determined by even/odd score
-                state.servingTeam = rallyWinner;
-                const newScore = state.score[rallyWinner];
-                const isEven = (newScore % 2 === 0);
-                if (rallyWinner === 'near') {
-                    state.serverId = isEven ? state.nearRightPlayer : getPartnerId(state.nearRightPlayer);
-                } else {
-                    state.serverId = isEven ? state.farRightPlayer : getPartnerId(state.farRightPlayer);
-                }
+            showCallout(reasonText, t.pointScoredBy(winnerLabel), rallyWinner === 'near');
+        }
+
+        // =========================================================================
+        // 9. BALL TRAJECTORY SOLVER & SERVE / RALLY SHOT EXECUTION
+        // =========================================================================
+        function computeBallisticVelocity(startPos, targetPos, peakY, speedScale = 1.0) {
+            const g = Math.abs(COURT.GRAVITY);
+            const y0 = startPos.y;
+            const y1 = Math.max(0.05, targetPos.y);
+            const apex = Math.max(y0 + 0.14, y1 + 0.14, peakY);
+
+            const vy = Math.sqrt(2 * g * (apex - y0));
+            const tUp = vy / g;
+            const tDown = Math.sqrt(2 * (apex - y1) / g);
+            const totalTime = Math.max(0.28, (tUp + tDown) / speedScale);
+
+            const vx = (targetPos.x - startPos.x) / totalTime;
+            const vz = (targetPos.z - startPos.z) / totalTime;
+            return new THREE.Vector3(vx, vy * speedScale, vz);
+        }
+
+        function executeServe(serverId, power = 0.55, aimXOffset = 0) {
+            const serverPlayer = players[serverId];
+            const isNear = (serverPlayer.team === 'near');
+            const t = I18N[lang];
+
+            // Foot fault check: Server must stay behind baseline at moment of serve
+            if (isNear && serverPlayer.pos.z <= COURT.HALF_L + 0.02) {
+                handleFault(t.faultFoot, 'far');
+                return;
+            }
+            if (!isNear && serverPlayer.pos.z >= -COURT.HALF_L - 0.02) {
+                handleFault(t.faultFoot, 'near');
+                return;
             }
 
-            const winnerTeamName = isNearWinner ? t.nearTeam : t.farTeam;
-            showCallout(reasonText, `${t.pointScoredBy(winnerTeamName)} • ${t.promptPointOver}`, isNearWinner);
+            // Determine diagonal service box target based on server's assigned side
+            const servingFromRight = isNear
+                ? (state.nearRightPlayer === serverId)
+                : (state.farRightPlayer === serverId);
+            let targetX, targetZ;
+
+            if (isNear) {
+                // Near Right (+X) serves diagonally to Far Right (-X); Near Left (-X) serves to Far Left (+X)
+                targetX = servingFromRight ? (-1.55 + aimXOffset * 0.75) : (1.55 + aimXOffset * 0.75);
+                targetX = THREE.MathUtils.clamp(targetX, -COURT.HALF_W + 0.35, COURT.HALF_W - 0.35);
+                if (Math.abs(targetX) < 0.25) targetX = servingFromRight ? -0.45 : 0.45;
+                targetZ = -4.65 - power * 1.45;
+                state.serveTargetBoxSide = servingFromRight ? 'farRight' : 'farLeft';
+            } else {
+                // Far Right (-X) serves diagonally to Near Right (+X); Far Left (+X) serves to Near Left (-X)
+                targetX = servingFromRight ? (1.55 + aimXOffset * 0.75) : (-1.55 + aimXOffset * 0.75);
+                targetX = THREE.MathUtils.clamp(targetX, -COURT.HALF_W + 0.35, COURT.HALF_W - 0.35);
+                if (Math.abs(targetX) < 0.25) targetX = servingFromRight ? 0.45 : -0.45;
+                targetZ = 4.65 + power * 1.45;
+                state.serveTargetBoxSide = servingFromRight ? 'nearRight' : 'nearLeft';
+            }
+
+            const handSideSign = (serverPlayer.handedness === 'left' ? -1 : 1) * (isNear ? 1 : -1);
+            ball.pos.set(
+                serverPlayer.pos.x + 0.22 * handSideSign,
+                0.88,
+                serverPlayer.pos.z + (isNear ? -0.28 : 0.28)
+            );
+
+            const peakY = 1.62 + power * 0.38;
+            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, 0.08, targetZ), peakY, 1.0));
+            ball.spinX = aimXOffset * 1.4;
+            ball.active = true;
+
+            state.phase = 'WAIT_SERVE_BOUNCE';
+            state.lastHitById = serverId;
+            state.bouncesOnCurrentSide = 0;
+            state.serveLandedInBox = false;
+            human.hasMovedMouseSinceServe = false;
+
+            // Keep human locked on their serving side when releasing serve click so they don't drift across center
+            if (serverId === 'human') {
+                human.targetX = human.pos.x;
+                human.targetZ = human.pos.z;
+            }
+
+            const ballOffsetX = ball.pos.x - serverPlayer.pos.x;
+            serverPlayer.swingSide = (isNear ? (ballOffsetX >= 0 ? 1 : -1) : (ballOffsetX <= 0 ? 1 : -1));
+            serverPlayer.swingTimer = 0.34;
+            playPaddlePop(power);
+            updateOverheadTags();
             updateHUD();
         }
 
@@ -1648,11 +1746,12 @@
                 const p = players[id];
                 const isNear = (p.team === 'near');
                 const isRightLane = isNear ? (state.nearRightPlayer === id) : (state.farRightPlayer === id);
+                const teammate = isNear ? players.human : players[getPartnerId(id)];
 
-                // Assigned half-court lane X bounds so partners never swap sides mid-rally
-                const minX = isNear ? (isRightLane ? -0.15 : -COURT.HALF_W - 0.35) : (isRightLane ? -COURT.HALF_W - 0.35 : -0.15);
-                const maxX = isNear ? (isRightLane ? COURT.HALF_W + 0.35 : 0.15) : (isRightLane ? 0.15 : COURT.HALF_W + 0.35);
-                const homeX = isNear ? (isRightLane ? 1.48 : -1.48) : (isRightLane ? -1.48 : 1.48);
+                // Assigned half-court lane X bounds so partners stay cleanly separated
+                const minX = isNear ? (isRightLane ? 0.12 : -COURT.HALF_W - 0.35) : (isRightLane ? -COURT.HALF_W - 0.35 : 0.12);
+                const maxX = isNear ? (isRightLane ? COURT.HALF_W + 0.35 : -0.12) : (isRightLane ? -0.12 : COURT.HALF_W + 0.35);
+                const homeX = isNear ? (isRightLane ? 1.52 : -1.52) : (isRightLane ? -1.52 : 1.52);
 
                 // Determine target depth Z respecting the Two-Bounce Rule
                 let targetZ = isNear ? 2.38 : -2.38;
@@ -1684,22 +1783,32 @@
                 let desiredZ = targetZ;
 
                 if (incomingToMe) {
-                    // Intercept incoming ball inside assigned lane (or slightly across center if partner is far)
-                    const inMyLane = (ball.pos.x >= minX - 0.25 && ball.pos.x <= maxX + 0.25);
+                    const inMyLane = (ball.pos.x >= minX - 0.18 && ball.pos.x <= maxX + 0.18);
                     if (inMyLane) {
                         desiredX = THREE.MathUtils.clamp(ball.pos.x, minX, maxX);
                         if (state.bouncesOnCurrentSide >= 1) {
-                            // Bounced ball: allowed to step inside Kitchen to retrieve short dink/drop
                             desiredZ = isNear
                                 ? THREE.MathUtils.clamp(ball.pos.z + 0.35, 0.55, 7.6)
                                 : THREE.MathUtils.clamp(ball.pos.z - 0.35, -7.6, -0.55);
                         } else {
-                            // Unbounced ball: stay behind Kitchen line if volleying
                             desiredZ = isNear
                                 ? THREE.MathUtils.clamp(ball.pos.z + 0.32, COURT.KITCHEN_Z + 0.22, 7.6)
                                 : THREE.MathUtils.clamp(ball.pos.z - 0.32, -7.6, -COURT.KITCHEN_Z - 0.22);
                         }
                     }
+                }
+
+                // Maintain minimum lateral spacing (1.65m) from teammate so partners never get too close
+                if (teammate && Math.abs(desiredZ - teammate.pos.z) < 2.2) {
+                    const minSep = 1.65;
+                    if (isNear ? isRightLane : !isRightLane) {
+                        // Player belongs on +X side
+                        desiredX = Math.max(desiredX, teammate.pos.x + minSep);
+                    } else {
+                        // Player belongs on -X side
+                        desiredX = Math.min(desiredX, teammate.pos.x - minSep);
+                    }
+                    desiredX = THREE.MathUtils.clamp(desiredX, -COURT.HALF_W - 0.35, COURT.HALF_W + 0.35);
                 }
 
                 // Never outrun own team's outgoing ball
@@ -1747,13 +1856,10 @@
             if (Math.random() < state.aiErrorRate) {
                 const errType = Math.random();
                 if (errType < 0.35) {
-                    // Net error
                     strikeRallyBall(aiPlayer, aiPlayer.pos.x * 0.5, oppSign * 1.5, 0.55, 0);
                 } else if (errType < 0.70) {
-                    // Long baseline error
                     strikeRallyBall(aiPlayer, (Math.random() - 0.5) * 4.2, oppSign * (COURT.HALF_L + 0.65), 1.65, 0);
                 } else {
-                    // Wide sideline error
                     const sideSign = aiPlayer.pos.x >= 0 ? -1 : 1;
                     strikeRallyBall(aiPlayer, sideSign * (COURT.HALF_W + 0.55), oppSign * 4.2, 1.35, 0);
                 }
@@ -1764,13 +1870,23 @@
             const opp1 = isNear ? players.opp1 : players.human;
             const opp2 = isNear ? players.opp2 : players.partner;
             const bothOppsAtKitchen = (Math.abs(opp1.pos.z) <= 3.1 && Math.abs(opp2.pos.z) <= 3.1);
+            const humanStayingBack = (!isNear && players.human.pos.z > 4.25);
 
             let targetX, targetZ, peakY, spinX = 0;
+
+            // If human stays in the backcourt instead of advancing to the Kitchen, opponents target human deep to keep them pinned back
+            if (humanStayingBack && Math.random() < 0.78) {
+                targetX = THREE.MathUtils.clamp(players.human.pos.x + (Math.random() - 0.5) * 0.95, -COURT.HALF_W + 0.35, COURT.HALF_W - 0.35);
+                targetZ = 5.45 + Math.random() * 0.95;
+                peakY = 1.28 + Math.random() * 0.25;
+                strikeRallyBall(aiPlayer, targetX, targetZ, peakY, 0);
+                return;
+            }
 
             if (atKitchen && state.phase === 'OPEN_RALLY') {
                 const roll = Math.random();
                 if (roll < 0.62) {
-                    // Cross-court soft Kitchen dink!
+                    // Cross-court soft Kitchen dink
                     const crossSign = (aiPlayer.pos.x >= 0) ? -1 : 1;
                     targetX = crossSign * (1.25 + Math.random() * 1.35);
                     targetZ = oppSign * (1.35 + Math.random() * 0.55);
@@ -1806,7 +1922,7 @@
         }
 
         // =========================================================================
-        // 12. HUMAN PLAYER MOVEMENT, SIDEWAYS POSE & CAMERA ZOOM
+        // 12. HUMAN PLAYER MOVEMENT & SIDEWAYS POSE
         // =========================================================================
         function updateHumanAndVisuals(dt) {
             const dx = human.targetX - human.pos.x;
@@ -1838,35 +1954,9 @@
             // Animate all 4 cartoon characters
             Object.values(players).forEach(p => animateCharacterPose(p, dt));
 
-            // Dynamic Kitchen Close-Up Camera Zoom
-            const humanNearKitchen = THREE.MathUtils.clamp((4.6 - human.pos.z) / 2.4, 0, 1);
-            const ballNearNet = ball.active ? THREE.MathUtils.clamp((4.2 - Math.abs(ball.pos.z)) / 3.0, 0, 1) : 0;
-            const highLobFactor = ball.active ? THREE.MathUtils.clamp((ball.pos.y - 2.35) / 1.4, 0, 1) : 0;
-
-            const rawZoom = (state.phase === 'OPEN_RALLY' || state.phase === 'WAIT_RETURN_BOUNCE')
-                ? (humanNearKitchen * 0.65 + ballNearNet * 0.35) * (1 - highLobFactor * 0.85)
-                : 0;
-
-            const effectiveZoom = THREE.MathUtils.clamp(rawZoom * state.kitchenZoomMult, 0, 1.5);
-            state.currentZoomBlend = THREE.MathUtils.lerp(state.currentZoomBlend, effectiveZoom, Math.min(1, dt * 3.8));
-
-            const zFactor = Math.min(1, state.currentZoomBlend);
-            const zoomPos = new THREE.Vector3(
-                human.pos.x * 0.35,
-                THREE.MathUtils.lerp(BASE_CAM_POS.y, 2.75, state.currentZoomBlend * 0.72),
-                THREE.MathUtils.lerp(BASE_CAM_POS.z, 5.65, state.currentZoomBlend * 0.72)
-            );
-            const zoomLook = new THREE.Vector3(
-                human.pos.x * 0.25,
-                THREE.MathUtils.lerp(BASE_CAM_LOOK.y, 0.85, zFactor),
-                THREE.MathUtils.lerp(BASE_CAM_LOOK.z, -0.35, zFactor)
-            );
-
-            camera.position.lerp(zoomPos, Math.min(1, dt * 6.5));
-            camera.lookAt(zoomLook);
-
-            // Auto-hide overhead player tags when zoomed close into the Kitchen
-            updateOverheadTags(state.currentZoomBlend > 0.38);
+            // Keep steady full-court camera framing
+            camera.position.lerp(BASE_CAM_POS, Math.min(1, dt * 6.5));
+            camera.lookAt(BASE_CAM_LOOK);
 
             // Update serve/swing power meter while holding mouse button
             if (human.isCharging) {
@@ -1991,7 +2081,6 @@
             document.getElementById('settingsBtnText').textContent = t.settingsBtn;
             document.getElementById('powerLabel').textContent = t.power;
             document.getElementById('speedSliderLabel').textContent = t.speedLabel;
-            document.getElementById('zoomSliderLabel').textContent = t.zoomLabel;
             document.getElementById('errorSliderLabel').textContent = t.errorLabel;
 
             const isLefty = (players.human.handedness === 'left');
@@ -2260,7 +2349,7 @@
 
         function toggleLanguage() {
             lang = (lang === 'fr') ? 'en' : 'fr';
-            updateOverheadTags(state.currentZoomBlend > 0.38);
+            updateOverheadTags();
             updateHUD();
         }
         document.getElementById('langBtn').addEventListener('click', toggleLanguage);
@@ -2287,19 +2376,13 @@
             document.getElementById('ballSpeedVal').textContent = `${Math.round(state.ballSpeedMult * 100)}%`;
         });
 
-        document.getElementById('kitchenZoomSlider').addEventListener('input', (e) => {
-            state.kitchenZoomMult = parseFloat(e.target.value);
-            document.getElementById('kitchenZoomVal').textContent = `${Math.round(state.kitchenZoomMult * 100)}%`;
-        });
-
         document.getElementById('aiErrorSlider').addEventListener('input', (e) => {
             state.aiErrorRate = parseFloat(e.target.value);
             document.getElementById('aiErrorVal').textContent = `${Math.round(state.aiErrorRate * 100)}%`;
         });
 
         window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
+            fitCameraToViewport();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
