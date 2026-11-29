@@ -114,52 +114,71 @@
         </div>
     </div>
 
-    <!-- Center Referee / Point Callout Banner -->
-    <div id="calloutBanner" class="pointer-events-none hidden fixed top-1/3 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-slate-900/92 px-6 py-4 text-center shadow-2xl border-2 border-emerald-400/60 backdrop-blur-md">
-        <div id="calloutTitle" class="text-lg sm:text-2xl font-black tracking-wide text-white uppercase">POINT !</div>
-        <div id="calloutSub" class="mt-1 text-xs sm:text-sm font-semibold text-emerald-300">Cliquez pour continuer</div>
+    <!-- Center Callout Banner (Point / Fault / Rule Announcement) -->
+    <div id="calloutBanner" class="hidden pointer-events-none fixed top-1/2 left-1/2 z-30 w-[90%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-slate-900/95 px-6 py-5 text-center shadow-2xl border-2 border-emerald-400/60 backdrop-blur-md">
+        <div id="calloutTitle" class="text-xl sm:text-2xl font-black tracking-tight text-white">FAUTE !</div>
+        <div id="calloutSub" class="mt-1.5 text-xs sm:text-sm font-bold text-slate-300">Point pour Vous & Alex</div>
     </div>
 
-    <!-- Shot Power Bar -->
-    <div id="powerMeterWrap" class="pointer-events-none hidden fixed bottom-20 left-1/2 z-20 -translate-x-1/2 w-56 rounded-2xl bg-slate-900/90 p-2.5 border border-white/15 shadow-xl backdrop-blur-md">
-        <div class="flex justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-300 mb-1">
-            <span id="powerLabel">PUISSANCE</span>
-            <span id="powerPctText" class="text-emerald-300">50%</span>
-        </div>
-        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div id="powerFill" class="h-full w-1/2 rounded-full bg-gradient-to-r from-emerald-400 via-lime-400 to-amber-400 transition-all duration-75"></div>
+    <!-- Serve / Swing Power Meter -->
+    <div id="powerMeterWrap" class="hidden pointer-events-none fixed bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-2xl bg-slate-900/90 px-4 py-2 shadow-xl border border-white/15 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <span id="powerLabel" class="text-[11px] font-black uppercase tracking-wider text-emerald-300">PUISSANCE</span>
+            <div class="h-2.5 w-32 overflow-hidden rounded-full bg-slate-800">
+                <div id="powerFill" class="h-full w-1/2 bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-75"></div>
+            </div>
+            <span id="powerPctText" class="text-xs font-black text-white w-9 text-right">55%</span>
         </div>
     </div>
 
-    <!-- Bottom Action Prompt & Control Sliders -->
-    <div id="bottomHud" class="pointer-events-none fixed bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
-        <div class="pointer-events-auto rounded-2xl bg-slate-900/85 px-4 py-2 shadow-xl border border-white/15 backdrop-blur-md">
-            <p id="actionPrompt" class="text-xs sm:text-sm font-bold text-slate-100">
-                Déplacez la souris pour vous placer • Cliquez pour servir
-            </p>
-        </div>
-
-        <div class="pointer-events-auto flex flex-wrap items-center gap-3 sm:gap-4 rounded-2xl bg-slate-900/85 px-4 py-2 shadow-xl border border-white/15 backdrop-blur-md">
-            <div class="flex items-center gap-2">
+    <!-- Bottom Action Prompt & Responsive Controls -->
+    <div id="bottomHud" class="pointer-events-none fixed bottom-2.5 left-2.5 right-2.5 z-20 flex flex-col items-end gap-2">
+        <!-- Collapsible Settings Drawer (Always visible on lg+, toggled via button on mobile/tablet) -->
+        <div id="slidersDrawer" class="pointer-events-auto hidden lg:flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 rounded-2xl bg-slate-900/92 px-4 py-3 sm:py-2 shadow-2xl border border-white/15 backdrop-blur-md w-full sm:w-auto">
+            <div class="flex items-center justify-between sm:justify-start gap-2">
                 <label id="speedSliderLabel" for="ballSpeedSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300 whitespace-nowrap">
                     VITESSE BALLE
                 </label>
-                <input id="ballSpeedSlider" type="range" min="0.25" max="1.25" step="0.05" value="0.90" class="w-16 sm:w-20">
-                <span id="ballSpeedVal" class="text-xs font-black text-white w-9 text-right">90%</span>
+                <div class="flex items-center gap-2">
+                    <input id="ballSpeedSlider" type="range" min="0.25" max="1.25" step="0.05" value="0.90" class="w-24 sm:w-20">
+                    <span id="ballSpeedVal" class="text-xs font-black text-white w-9 text-right">90%</span>
+                </div>
             </div>
-            <div class="flex items-center gap-2 border-l border-white/15 pl-3">
+            <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
                 <label id="zoomSliderLabel" for="kitchenZoomSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 whitespace-nowrap">
                     ZOOM CUISINE
                 </label>
-                <input id="kitchenZoomSlider" type="range" min="0" max="2.0" step="0.1" value="1.2" class="w-16 sm:w-20">
-                <span id="kitchenZoomVal" class="text-xs font-black text-white w-10 text-right">120%</span>
+                <div class="flex items-center gap-2">
+                    <input id="kitchenZoomSlider" type="range" min="0" max="2.0" step="0.1" value="1.2" class="w-24 sm:w-20">
+                    <span id="kitchenZoomVal" class="text-xs font-black text-white w-10 text-right">120%</span>
+                </div>
             </div>
-            <div class="flex items-center gap-2 border-l border-white/15 pl-3">
+            <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
                 <label id="errorSliderLabel" for="aiErrorSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 whitespace-nowrap">
                     FAUTES IA
                 </label>
-                <input id="aiErrorSlider" type="range" min="0" max="0.35" step="0.01" value="0.11" class="w-16 sm:w-20">
-                <span id="aiErrorVal" class="text-xs font-black text-white w-9 text-right">11%</span>
+                <div class="flex items-center gap-2">
+                    <input id="aiErrorSlider" type="range" min="0" max="0.35" step="0.01" value="0.11" class="w-24 sm:w-20">
+                    <span id="aiErrorVal" class="text-xs font-black text-white w-9 text-right">11%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Row: Compact Prompt + Mobile Settings Button + Touch Hit/Serve Button -->
+        <div class="w-full flex items-center justify-between gap-2">
+            <div class="pointer-events-auto flex-1 min-w-0 rounded-2xl bg-slate-900/85 px-3 py-2 shadow-xl border border-white/15 backdrop-blur-md">
+                <p id="actionPrompt" class="truncate text-[11px] sm:text-sm font-bold text-slate-100">
+                    Déplacez la souris pour vous placer • Cliquez pour servir
+                </p>
+            </div>
+
+            <div class="pointer-events-auto flex items-center gap-2 shrink-0">
+                <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
+                    ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
+                </button>
+                <button id="mobileHitBtn" type="button" class="lg:hidden rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-500 active:scale-95 transition px-4 py-2.5 text-xs sm:text-sm font-black uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/30 border border-emerald-300/60">
+                    🎾 <span id="mobileHitBtnText">SERVIR</span>
+                </button>
             </div>
         </div>
     </div>
@@ -241,15 +260,16 @@
             NET_HEIGHT_CENTER: 0.864,
             NET_HEIGHT_POST: 0.914,
             BALL_RADIUS: 0.088,
-            GRAVITY: -15.8
+            GRAVITY: -9.81
         };
 
         const BASE_CAM_POS = new THREE.Vector3(0, 6.85, 13.85);
-        const BASE_CAM_LOOK = new THREE.Vector3(0, 0.65, 0.45);
+        const BASE_CAM_LOOK = new THREE.Vector3(0, 0.45, -0.35);
 
         // =========================================================================
-        // 2. BILINGUAL TEXT (FR / EN)
+        // 2. BILINGUAL LOCALIZATION (FRANÇAIS / ENGLISH)
         // =========================================================================
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
         let lang = 'fr';
         const I18N = {
             fr: {
@@ -258,6 +278,10 @@
                 targetPts: '15 PTS (ÉCART 2)',
                 restartBtn: 'REJOUER',
                 rulesBtn: 'RÈGLES',
+                settingsBtn: 'RÉGLAGES',
+                mobileServe: 'SERVIR',
+                mobileHit: 'FRAPPER',
+                mobileNext: 'SUIVANT',
                 rightHanded: 'DROITIER',
                 leftHanded: 'GAUCHER',
                 modalHandLabel: 'Main dominante (Vous) :',
@@ -270,10 +294,10 @@
                 phaseWaitReturn: 'ATTENTE REBOND SERVICE',
                 phaseWait3rd: 'ATTENTE REBOND RETOUR',
                 phaseOpen: 'ÉCHANGE OUVERT (VOLÉES OK)',
-                promptHumanServe: 'Placez-vous derrière la ligne • Cliquez pour servir',
-                promptAiServe: (name) => `Cliquez n'importe où pour que ${name} serve`,
-                promptRally: 'Bougez la souris pour vous déplacer • Cliquez/glissez pour frapper',
-                promptPointOver: 'Cliquez n’importe où pour le point suivant',
+                promptHumanServe: isTouchDevice ? 'Glissez le doigt pour placer • Appuyez sur SERVIR' : 'Placez-vous derrière la ligne • Cliquez pour servir',
+                promptAiServe: (name) => `Appuyez pour que ${name} serve`,
+                promptRally: isTouchDevice ? 'Glissez pour bouger • Appuyez sur FRAPPER ou balayez' : 'Bougez la souris pour vous déplacer • Cliquez/glissez pour frapper',
+                promptPointOver: 'Appuyez n’importe où pour le point suivant',
                 faultFoot: 'FAUTE DE PIED AU SERVICE !',
                 faultServeNet: 'SERVICE DANS LE FILET !',
                 faultServeOut: 'SERVICE FAUTE (HORS ZONE) !',
@@ -285,6 +309,12 @@
                 pointScoredBy: (team) => `Point pour ${team}`,
                 modalTitle: 'Pickleball 3D — Double',
                 modalDesc: 'Faites équipe avec <strong class="text-emerald-300">Alex</strong> contre <strong class="text-amber-300">Maya & Kai</strong> dans un match officiel en 15 points (écart de 2).',
+                rulesHtml: `
+                    <div>🎯 <strong>Déplacement & Visée :</strong> Bougez la souris ou glissez le doigt pour déplacer votre joueur.</div>
+                    <div>🎾 <strong>Règle des Deux Rebonds :</strong> Le service et le retour doivent chacun rebondir une fois avant toute volée.</div>
+                    <div>🚫 <strong>Zone de Non-Volée (Cuisine) :</strong> Interdiction de frapper une volée en ayant les pieds dans la zone bleu clair près du filet.</div>
+                    <div>🦶 <strong>Service :</strong> Restez derrière la ligne de fond au moment de servir en diagonale.</div>
+                `,
                 startBtn: 'ENTRER SUR LE TERRAIN',
                 victory: 'VICTOIRE !',
                 defeat: 'DÉFAITE',
@@ -299,6 +329,10 @@
                 targetPts: '15 PTS (WIN BY 2)',
                 restartBtn: 'RESTART',
                 rulesBtn: 'RULES',
+                settingsBtn: 'SETTINGS',
+                mobileServe: 'SERVE',
+                mobileHit: 'HIT',
+                mobileNext: 'NEXT',
                 rightHanded: 'RIGHT-HANDED',
                 leftHanded: 'LEFT-HANDED',
                 modalHandLabel: 'Your Playing Hand:',
@@ -311,10 +345,10 @@
                 phaseWaitReturn: 'WAIT FOR SERVE BOUNCE',
                 phaseWait3rd: 'WAIT FOR RETURN BOUNCE',
                 phaseOpen: 'OPEN RALLY (VOLLEYS OK)',
-                promptHumanServe: 'Position behind baseline • Click to serve',
-                promptAiServe: (name) => `Click anywhere for ${name} to serve`,
-                promptRally: 'Move mouse to position • Click/swipe to strike',
-                promptPointOver: 'Click anywhere for next point',
+                promptHumanServe: isTouchDevice ? 'Drag finger to position • Tap SERVE' : 'Position behind baseline • Click to serve',
+                promptAiServe: (name) => `Tap anywhere for ${name} to serve`,
+                promptRally: isTouchDevice ? 'Drag finger to move • Tap HIT or swipe ball' : 'Move mouse to position • Click/swipe to strike',
+                promptPointOver: 'Tap anywhere for next point',
                 faultFoot: 'SERVE FOOT FAULT!',
                 faultServeNet: 'SERVE IN THE NET!',
                 faultServeOut: 'SERVE OUT OF BOUNDS!',
@@ -326,6 +360,12 @@
                 pointScoredBy: (team) => `Point to ${team}`,
                 modalTitle: '3D Doubles Pickleball',
                 modalDesc: 'Team up with <strong class="text-emerald-300">Alex</strong> against <strong class="text-amber-300">Maya & Kai</strong> in an official 15-point match (win by 2).',
+                rulesHtml: `
+                    <div>🎯 <strong>Move & Aim:</strong> Move mouse or drag your finger to position your player.</div>
+                    <div>🎾 <strong>Two-Bounce Rule:</strong> Both the serve and the return must bounce once before any volley.</div>
+                    <div>🚫 <strong>Non-Volley Zone (Kitchen):</strong> No volleying while standing inside the light-blue Kitchen zone.</div>
+                    <div>🦶 <strong>Serving:</strong> Keep both feet behind the baseline when serving diagonally.</div>
+                `,
                 startBtn: 'STEP ONTO COURT',
                 victory: 'VICTORY!',
                 defeat: 'DEFEAT',
@@ -1948,25 +1988,34 @@
             document.getElementById('targetPtsText').textContent = t.targetPts;
             document.getElementById('restartBtn').textContent = t.restartBtn;
             document.getElementById('rulesBtn').textContent = t.rulesBtn;
+            document.getElementById('settingsBtnText').textContent = t.settingsBtn;
             document.getElementById('powerLabel').textContent = t.power;
             document.getElementById('speedSliderLabel').textContent = t.speedLabel;
             document.getElementById('zoomSliderLabel').textContent = t.zoomLabel;
             document.getElementById('errorSliderLabel').textContent = t.errorLabel;
 
-            const isLeft = (players.human.handedness === 'left');
-            document.getElementById('handedBtn').textContent = `✋ ${isLeft ? t.leftHanded : t.rightHanded}`;
+            const isLefty = (players.human.handedness === 'left');
+            document.getElementById('handedBtn').textContent = `✋ ${isLefty ? t.leftHanded : t.rightHanded}`;
             document.getElementById('modalHandLabel').textContent = t.modalHandLabel;
-            document.getElementById('selectRightHandBtn').textContent = t.rightHanded;
-            document.getElementById('selectLeftHandBtn').textContent = t.leftHanded;
-
             const rBtn = document.getElementById('selectRightHandBtn');
             const lBtn = document.getElementById('selectLeftHandBtn');
-            if (isLeft) {
+            rBtn.textContent = t.rightHanded;
+            lBtn.textContent = t.leftHanded;
+            if (isLefty) {
                 lBtn.className = 'rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 transition cursor-pointer';
                 rBtn.className = 'rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-bold text-slate-200 transition cursor-pointer';
             } else {
                 rBtn.className = 'rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 transition cursor-pointer';
                 lBtn.className = 'rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-bold text-slate-200 transition cursor-pointer';
+            }
+
+            const mobileHitText = document.getElementById('mobileHitBtnText');
+            if (state.phase === 'PRE_SERVE') {
+                mobileHitText.textContent = t.mobileServe;
+            } else if (state.phase === 'POINT_OVER') {
+                mobileHitText.textContent = t.mobileNext;
+            } else {
+                mobileHitText.textContent = t.mobileHit;
             }
 
             const badge = document.getElementById('rallyPhaseBadge');
@@ -1991,21 +2040,30 @@
 
             document.getElementById('modalTitle').textContent = t.modalTitle;
             document.getElementById('modalDesc').innerHTML = t.modalDesc;
+            document.getElementById('modalRulesList').innerHTML = t.rulesHtml;
             document.getElementById('startMatchBtn').textContent = t.startBtn;
             document.getElementById('playAgainBtn').textContent = t.playAgain;
         }
 
         // =========================================================================
-        // 14. RAYCAST POINTER CONTROLS & EVENT LISTENERS
+        // 14. RAYCAST POINTER & TOUCH CONTROLS + EVENT LISTENERS
         // =========================================================================
         const raycaster = new THREE.Raycaster();
         const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
         const intersectPt = new THREE.Vector3();
 
-        function handlePointerMove(e) {
+        const touchState = {
+            activeId: null,
+            startX: 0,
+            startY: 0,
+            startTime: 0,
+            movedDist: 0
+        };
+
+        function updateHumanTargetFromClientXY(clientX, clientY) {
             const rect = canvas.getBoundingClientRect();
-            const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
 
             human.swipeVel.set(nx - human.mouseNDC.x, ny - human.mouseNDC.y);
             human.prevMouseNDC.copy(human.mouseNDC);
@@ -2028,11 +2086,81 @@
             }
         }
 
+        function handlePointerMove(e) {
+            if (e.pointerType === 'touch') return;
+            updateHumanTargetFromClientXY(e.clientX, e.clientY);
+        }
+
         window.addEventListener('pointermove', handlePointerMove, { passive: true });
         window.addEventListener('mousemove', handlePointerMove, { passive: true });
 
+        // Dedicated Touch Gesture Handling for Phones & Tablets:
+        // - Dragging moves your avatar continuously across the court
+        // - Quick tap or upward/directional swipe triggers serve or paddle swing
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 0) return;
+            ensureAudio();
+            const t = e.touches[0];
+            touchState.activeId = t.identifier;
+            touchState.startX = t.clientX;
+            touchState.startY = t.clientY;
+            touchState.startTime = performance.now();
+            touchState.movedDist = 0;
+
+            if (state.phase === 'POINT_OVER') {
+                hideCallout();
+                state.phase = 'PRE_SERVE';
+                positionPlayersForServe();
+                return;
+            }
+
+            updateHumanTargetFromClientXY(t.clientX, t.clientY);
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.touches.length; i++) {
+                const t = e.touches[i];
+                if (t.identifier === touchState.activeId) {
+                    touchState.movedDist = Math.hypot(t.clientX - touchState.startX, t.clientY - touchState.startY);
+                    updateHumanTargetFromClientXY(t.clientX, t.clientY);
+                    break;
+                }
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+            let endedTouch = null;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === touchState.activeId) {
+                    endedTouch = e.changedTouches[i];
+                    break;
+                }
+            }
+            if (!endedTouch) return;
+            touchState.activeId = null;
+
+            const elapsed = performance.now() - touchState.startTime;
+            const dy = endedTouch.clientY - touchState.startY;
+            const isQuickTap = (touchState.movedDist < 22 && elapsed < 320);
+            const isUpwardFlick = (dy < -36 && elapsed < 420);
+
+            if (isQuickTap || isUpwardFlick) {
+                const power = isUpwardFlick ? THREE.MathUtils.clamp(Math.abs(dy) / 220, 0.5, 0.92) : 0.60;
+                if (state.phase === 'PRE_SERVE') {
+                    if (state.serverId === 'human') {
+                        executeServe('human', power, THREE.MathUtils.clamp(human.swipeVel.x * 2.5, -0.8, 0.8));
+                    } else {
+                        executeServe(state.serverId, 0.55 + Math.random() * 0.2, (Math.random() - 0.5) * 0.45);
+                    }
+                } else if (ball.active) {
+                    attemptHumanSwing(power);
+                }
+            }
+        }, { passive: true });
+
         canvas.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            if (e.pointerType === 'touch') return;
+            if (e.button !== 0) return;
             ensureAudio();
 
             if (state.phase === 'POINT_OVER') {
@@ -2060,7 +2188,8 @@
             human.chargePower = 0.55;
         });
 
-        window.addEventListener('pointerup', () => {
+        window.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'touch') return;
             if (!human.isCharging) return;
             human.isCharging = false;
             document.getElementById('powerMeterWrap').classList.add('hidden');
@@ -2069,6 +2198,37 @@
                 executeServe('human', human.chargePower, THREE.MathUtils.clamp(human.swipeVel.x * 2.5, -0.8, 0.8));
             } else if (ball.active) {
                 attemptHumanSwing(human.chargePower);
+            }
+        });
+
+        // Mobile Settings Drawer Toggle & Dedicated Hit/Serve Thumb Button
+        const slidersDrawer = document.getElementById('slidersDrawer');
+        document.getElementById('toggleSlidersBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            slidersDrawer.classList.toggle('hidden');
+            slidersDrawer.classList.toggle('flex');
+        });
+
+        const mobileHitBtn = document.getElementById('mobileHitBtn');
+        mobileHitBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            ensureAudio();
+            if (state.phase === 'POINT_OVER') {
+                hideCallout();
+                state.phase = 'PRE_SERVE';
+                positionPlayersForServe();
+                return;
+            }
+            if (state.phase === 'PRE_SERVE') {
+                if (state.serverId === 'human') {
+                    executeServe('human', 0.62, 0);
+                } else {
+                    executeServe(state.serverId, 0.55 + Math.random() * 0.2, (Math.random() - 0.5) * 0.45);
+                }
+                return;
+            }
+            if (ball.active) {
+                attemptHumanSwing(0.65);
             }
         });
 
