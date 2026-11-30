@@ -144,6 +144,15 @@
                     <span id="ballSpeedVal" class="text-xs font-black text-white w-9 text-right">50%</span>
                 </div>
             </div>
+            <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
+                <label id="zoomSliderLabel" for="zoomSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 whitespace-nowrap">
+                    ZOOM
+                </label>
+                <div class="flex items-center gap-2">
+                    <input id="zoomSlider" type="range" min="75" max="145" step="5" value="100" class="w-24 sm:w-20">
+                    <span id="zoomVal" class="text-xs font-black text-white w-9 text-right">100%</span>
+                </div>
+            </div>
             <div class="hidden items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
                 <label id="errorSliderLabel" for="aiErrorSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 whitespace-nowrap">
                     FAUTES IA
@@ -157,7 +166,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.77</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.78</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -246,6 +255,7 @@
                 settingsBtn: 'RÉGLAGES',
                 power: 'PUISSANCE',
                 speedLabel: 'VITESSE BALLE',
+                zoomLabel: 'ZOOM',
                 errorLabel: 'FAUTES IA',
                 modalTitle: 'Pickleball 3D — Double',
                 modalDesc: 'Faites équipe avec <strong class="text-emerald-300">Nathalie</strong> contre <strong class="text-amber-300">Daniel & Marie</strong> dans un match en 15 points (dernier point gagné au service).',
@@ -298,6 +308,7 @@
                 settingsBtn: 'SETTINGS',
                 power: 'POWER',
                 speedLabel: 'BALL SPEED',
+                zoomLabel: 'ZOOM',
                 errorLabel: 'AI ERRORS',
                 modalTitle: '3D Doubles Pickleball',
                 modalDesc: 'Team up with <strong class="text-emerald-300">Nathalie</strong> against <strong class="text-amber-300">Daniel & Marie</strong> in a 15-point match (final point must be won on serve).',
@@ -589,6 +600,7 @@
 
         const BASE_CAM_POS = new THREE.Vector3(0, 7.6, 13.8);
         const BASE_CAM_LOOK = new THREE.Vector3(0, 0.55, -0.35);
+        let cameraZoom = 1.0;
 
         const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 120);
         camera.position.copy(BASE_CAM_POS);
@@ -604,14 +616,15 @@
         function fitCameraToViewport() {
             const aspect = window.innerWidth / Math.max(1, window.innerHeight);
             camera.aspect = aspect;
+            const distScale = 1 / Math.max(0.6, cameraZoom);
             if (aspect < 0.85) {
-                const zoomOut = Math.min(1.52, 0.85 / Math.max(0.45, aspect));
+                const zoomOut = Math.min(1.52, 0.85 / Math.max(0.45, aspect)) * distScale;
                 camera.fov = Math.min(62, 46 + (1 - aspect) * 24);
                 camera.position.set(0, BASE_CAM_POS.y * (1 + (zoomOut - 1) * 0.45), BASE_CAM_POS.z * zoomOut);
                 camera.lookAt(0, 0.45, 0.15);
             } else {
                 camera.fov = 45;
-                camera.position.copy(BASE_CAM_POS);
+                camera.position.set(0, BASE_CAM_POS.y * distScale, BASE_CAM_POS.z * distScale);
                 camera.lookAt(BASE_CAM_LOOK);
             }
             camera.updateProjectionMatrix();
@@ -2385,6 +2398,7 @@
             document.getElementById('settingsBtnText').textContent = t.settingsBtn;
             document.getElementById('powerLabel').textContent = t.power;
             document.getElementById('speedSliderLabel').textContent = t.speedLabel;
+            document.getElementById('zoomSliderLabel').textContent = t.zoomLabel;
             document.getElementById('errorSliderLabel').textContent = t.errorLabel;
 
             const handText = players.human.isLeftHanded ? t.leftHanded : t.rightHanded;
@@ -2502,6 +2516,13 @@
                 ball.vel.multiplyScalar(newScale / prevScale);
             }
             document.getElementById('ballSpeedVal').textContent = `${Math.round(pct)}%`;
+        });
+
+        document.getElementById('zoomSlider').addEventListener('input', (e) => {
+            const pct = parseFloat(e.target.value);
+            cameraZoom = pct / 100;
+            fitCameraToViewport();
+            document.getElementById('zoomVal').textContent = `${Math.round(pct)}%`;
         });
 
         document.getElementById('aiErrorSlider').addEventListener('input', (e) => {
