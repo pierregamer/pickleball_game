@@ -175,7 +175,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.84</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.85</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -386,7 +386,6 @@
         // =========================================================================
         let audioCtx = null;
         let soundEnabled = true;
-        let roomReverbBuffer = null;
 
         function ensureAudio() {
             if (!soundEnabled) return null;
@@ -396,21 +395,6 @@
             }
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
             return audioCtx;
-        }
-
-        function getRoomReverb(ctx) {
-            if (roomReverbBuffer) return roomReverbBuffer;
-            const len = Math.floor(ctx.sampleRate * 1.4);
-            const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-            for (let ch = 0; ch < 2; ch++) {
-                const data = buf.getChannelData(ch);
-                for (let i = 0; i < len; i++) {
-                    const t = i / len;
-                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.4) * 0.45;
-                }
-            }
-            roomReverbBuffer = buf;
-            return buf;
         }
 
         function playPaddlePop(power = 0.7) {
@@ -495,7 +479,7 @@
             } catch (e) {}
         }
 
-        // Natural room-reverberated multi-hand applause + warm stadium crowd cheer
+        // Natural multi-hand applause + warm stadium crowd cheer
         function playCrowdApplause(duration = 2.0) {
             const ctx = ensureAudio();
             if (!ctx) return;
@@ -510,17 +494,28 @@
                 master.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.35);
 
                 const dryGain = ctx.createGain();
-                dryGain.gain.value = 0.72;
+                dryGain.gain.value = 0.76;
                 const wetGain = ctx.createGain();
-                wetGain.gain.value = 0.38;
+                wetGain.gain.value = 0.28;
 
-                const convolver = ctx.createConvolver();
-                convolver.buffer = getRoomReverb(ctx);
+                // Lightweight stereo stadium room echo (replaces heavy FFT ConvolverNode)
+                const delayL = ctx.createDelay(0.2);
+                delayL.delayTime.value = 0.042;
+                const delayR = ctx.createDelay(0.2);
+                delayR.delayTime.value = 0.063;
+                const echoFilter = ctx.createBiquadFilter();
+                echoFilter.type = 'lowpass';
+                echoFilter.frequency.value = 2400;
+                const merger = ctx.createChannelMerger(2);
 
                 master.connect(dryGain);
                 dryGain.connect(ctx.destination);
-                master.connect(convolver);
-                convolver.connect(wetGain);
+                master.connect(delayL);
+                master.connect(delayR);
+                delayL.connect(merger, 0, 0);
+                delayR.connect(merger, 0, 1);
+                merger.connect(echoFilter);
+                echoFilter.connect(wetGain);
                 wetGain.connect(ctx.destination);
 
                 // Stereo multi-spectator hand-clap transient buffer
@@ -569,7 +564,7 @@
                 clapShelf.connect(master);
                 clapSource.start(now);
 
-                // Warm low-passed crowd cheer swell
+                // Warm low-passed crowd cheer swell (non-oscillator filtered pink noise)
                 const pinkBuffer = ctx.createBuffer(1, totalSamples, sampleRate);
                 const pData = pinkBuffer.getChannelData(0);
                 let b0 = 0, b1 = 0, b2 = 0;
@@ -620,7 +615,7 @@
 
         const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
@@ -628,15 +623,15 @@
         function fitCameraToViewport() {
             const aspect = window.innerWidth / Math.max(1, window.innerHeight);
             camera.aspect = aspect;
-            const distScale = 1 / Math.max(0.6, cameraZoom);
+            const zFactor = 1 / Math.max(0.7, cameraZoom);
             if (aspect < 0.85) {
-                const zoomOut = Math.min(1.52, 0.85 / Math.max(0.45, aspect)) * distScale;
+                const zoomOut = Math.min(1.52, 0.85 / Math.max(0.45, aspect));
                 camera.fov = Math.min(62, 46 + (1 - aspect) * 24);
-                camera.position.set(0, BASE_CAM_POS.y * (1 + (zoomOut - 1) * 0.45), BASE_CAM_POS.z * zoomOut);
+                camera.position.set(0, BASE_CAM_POS.y * (1 + (zoomOut - 1) * 0.45) * zFactor, BASE_CAM_POS.z * zoomOut * zFactor);
                 camera.lookAt(0, 0.45, 0.15);
             } else {
                 camera.fov = 45;
-                camera.position.set(0, BASE_CAM_POS.y * distScale, BASE_CAM_POS.z * distScale);
+                camera.position.set(BASE_CAM_POS.x, BASE_CAM_POS.y * zFactor, BASE_CAM_POS.z * zFactor);
                 camera.lookAt(BASE_CAM_LOOK);
             }
             camera.updateProjectionMatrix();
@@ -653,8 +648,8 @@
         const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
         sunLight.position.set(8, 16, 10);
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
         sunLight.shadow.camera.near = 2;
         sunLight.shadow.camera.far = 42;
         const d = 12;
@@ -673,7 +668,6 @@
         // 5. TOURNAMENT COURT, NET & CLUB DE PICKLEBALL DE BROMONT BRANDING
         // =========================================================================
         function buildCourt() {
-            // Outer Green Apron
             const apronColor = new THREE.Color(0x1b4332).convertSRGBToLinear();
             const apronGeo = new THREE.PlaneGeometry(11.8, 20.2);
             const apronMat = new THREE.MeshStandardMaterial({ color: apronColor, roughness: 0.9 });
@@ -683,7 +677,6 @@
             apron.receiveShadow = true;
             scene.add(apron);
 
-            // Main Blue Playing Surface
             const courtColor = new THREE.Color(0x0f2d5e).convertSRGBToLinear();
             const courtGeo = new THREE.PlaneGeometry(COURT.WIDTH, COURT.LENGTH);
             const courtMat = new THREE.MeshStandardMaterial({ color: courtColor, roughness: 0.78 });
@@ -693,7 +686,6 @@
             court.receiveShadow = true;
             scene.add(court);
 
-            // Red Non-Volley Zone (Kitchen)
             const nvzColor = new THREE.Color(0xc82333).convertSRGBToLinear();
             const nvzMat = new THREE.MeshStandardMaterial({ color: nvzColor, roughness: 0.72 });
             [-1, 1].forEach((side) => {
@@ -705,7 +697,6 @@
                 scene.add(nvz);
             });
 
-            // Crisp White Court Lines
             const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
             const lw = 0.055;
             function addLine(w, l, x, z) {
@@ -715,23 +706,19 @@
                 scene.add(mesh);
             }
 
-            // Sidelines & Baselines
             addLine(lw, COURT.LENGTH + lw, -COURT.HALF_W, 0);
             addLine(lw, COURT.LENGTH + lw, COURT.HALF_W, 0);
             addLine(COURT.WIDTH + lw, lw, 0, -COURT.HALF_L);
             addLine(COURT.WIDTH + lw, lw, 0, COURT.HALF_L);
 
-            // Non-Volley Lines
             addLine(COURT.WIDTH, lw, 0, -COURT.KITCHEN_Z);
             addLine(COURT.WIDTH, lw, 0, COURT.KITCHEN_Z);
 
-            // Centerlines
             const serviceLen = COURT.HALF_L - COURT.KITCHEN_Z;
             const serviceCenterZ = COURT.KITCHEN_Z + serviceLen * 0.5;
             addLine(lw, serviceLen, 0, -serviceCenterZ);
             addLine(lw, serviceLen, 0, serviceCenterZ);
 
-            // Sideline Branding: "CLUB DE PICKLEBALL DE BROMONT"
             function createSidelineTextMesh(rotateSign) {
                 const c = document.createElement('canvas');
                 c.width = 1400;
@@ -760,7 +747,6 @@
             rightText.position.set(COURT.HALF_W + 0.72, 0.005, 0);
             scene.add(rightText);
 
-            // Tournament Net & Posts
             const postGeo = new THREE.CylinderGeometry(0.045, 0.045, 1.02, 16);
             const postMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.35 });
             [-COURT.HALF_W - 0.25, COURT.HALF_W + 0.25].forEach((px) => {
@@ -770,7 +756,6 @@
                 scene.add(post);
             });
 
-            // Net Mesh Texture
             const netCanvas = document.createElement('canvas');
             netCanvas.width = 512;
             netCanvas.height = 128;
@@ -796,7 +781,6 @@
             netMesh.position.set(0, 0.48, 0);
             scene.add(netMesh);
 
-            // White Top Net Tape
             const tape = new THREE.Mesh(
                 new THREE.BoxGeometry(COURT.WIDTH + 0.5, 0.055, 0.03),
                 new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
@@ -805,7 +789,6 @@
             tape.castShadow = true;
             scene.add(tape);
 
-            // Center Strap
             const strap = new THREE.Mesh(
                 new THREE.BoxGeometry(0.05, COURT.NET_HEIGHT_CENTER, 0.035),
                 new THREE.MeshStandardMaterial({ color: 0xffffff })
@@ -821,16 +804,43 @@
         // =========================================================================
         const spectators = [];
         let crowdCheerTimer = 0;
+        let spectatorsSettled = false;
 
         function buildStadiumSpectators() {
             const bleacherFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.35 });
             const benchPlankMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.45 });
             const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.7 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
 
             const shirtColors = [0x1e3a8a, 0x0f766e, 0xf8fafc, 0x334155, 0x0369a1, 0xb45309, 0x15803d, 0x475569];
             const pantsColors = [0x1e293b, 0x334155, 0xd6d3d1, 0x0f172a, 0x78716c];
             const skinTones = [0xfcd34d, 0xf5d0a9, 0xe0ac69, 0xc68642, 0x8d5524];
             const hairColors = [0x1e1b18, 0x451a03, 0x78350f, 0xd97706, 0x94a3b8];
+
+            const shirtMats = shirtColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }));
+            const pantsMats = pantsColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78 }));
+            const skinMats = skinTones.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.62 }));
+            const hairMats = hairColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
+            const capMats = shirtColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+
+            // Shared geometries across all ~60 spectators to minimize GPU buffers and draw overhead
+            const sharedGeo = {
+                post: new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8),
+                thigh: new THREE.CylinderGeometry(0.055, 0.048, 0.24, 8),
+                knee: new THREE.SphereGeometry(0.048, 8, 6),
+                shin: new THREE.CylinderGeometry(0.046, 0.038, 0.24, 8),
+                shoe: new THREE.BoxGeometry(0.085, 0.05, 0.15),
+                torso: new THREE.CylinderGeometry(0.165, 0.135, 0.42, 12),
+                shoulders: new THREE.SphereGeometry(0.168, 12, 8),
+                neck: new THREE.CylinderGeometry(0.055, 0.065, 0.08, 8),
+                head: new THREE.SphereGeometry(0.135, 12, 12),
+                hairCap: new THREE.SphereGeometry(0.142, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+                brim: new THREE.CylinderGeometry(0.145, 0.175, 0.015, 12, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+                sleeve: new THREE.CylinderGeometry(0.048, 0.044, 0.11, 8),
+                upperArm: new THREE.CylinderGeometry(0.041, 0.036, 0.14, 8),
+                forearm: new THREE.CylinderGeometry(0.035, 0.029, 0.19, 8),
+                hand: new THREE.SphereGeometry(0.034, 8, 8)
+            };
 
             function buildBleacherStand(width, posX, posZ, rotY, seatCount) {
                 const stand = new THREE.Group();
@@ -844,13 +854,11 @@
 
                     const riser = new THREE.Mesh(new THREE.BoxGeometry(width, seatY, 0.66), bleacherFrameMat);
                     riser.position.set(0, seatY * 0.5, seatZ);
-                    riser.castShadow = true;
                     riser.receiveShadow = true;
                     stand.add(riser);
 
                     const bench = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.06, 0.36), benchPlankMat);
                     bench.position.set(0, seatY + 0.03, seatZ + 0.14);
-                    bench.castShadow = true;
                     stand.add(bench);
 
                     const footRest = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.04, 0.28), benchPlankMat);
@@ -862,7 +870,7 @@
                 frontRail.position.set(0, 0.72, 0.08);
                 stand.add(frontRail);
                 [-width * 0.46, 0, width * 0.46].forEach((rx) => {
-                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8), railMat);
+                    const post = new THREE.Mesh(sharedGeo.post, railMat);
                     post.position.set(rx, 0.36, 0.08);
                     stand.add(post);
                 });
@@ -878,89 +886,75 @@
                         const spec = new THREE.Group();
                         spec.position.set(sx, seatY, seatZ);
 
-                        const shirtColor = shirtColors[(i * 3 + row * 5) % shirtColors.length];
-                        const pantsColor = pantsColors[(i + row * 2) % pantsColors.length];
-                        const skinColor = skinTones[(i * 2 + row) % skinTones.length];
-                        const hairColor = hairColors[(i + row * 3) % hairColors.length];
-
-                        const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.72 });
-                        const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.78 });
-                        const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.62 });
-                        const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.75 });
+                        const shirtMat = shirtMats[(i * 3 + row * 5) % shirtMats.length];
+                        const pantsMat = pantsMats[(i + row * 2) % pantsMats.length];
+                        const skinMat = skinMats[(i * 2 + row) % skinMats.length];
+                        const hairMat = hairMats[(i + row * 3) % hairMats.length];
 
                         [-0.085, 0.085].forEach((lx) => {
-                            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.24, 10), pantsMat);
+                            const thigh = new THREE.Mesh(sharedGeo.thigh, pantsMat);
                             thigh.rotation.x = Math.PI / 2.05;
                             thigh.position.set(lx, 0.09, 0.13);
                             spec.add(thigh);
 
-                            const knee = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), pantsMat);
+                            const knee = new THREE.Mesh(sharedGeo.knee, pantsMat);
                             knee.position.set(lx, 0.08, 0.24);
                             spec.add(knee);
 
-                            const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.24, 10), pantsMat);
+                            const shin = new THREE.Mesh(sharedGeo.shin, pantsMat);
                             shin.position.set(lx, -0.04, 0.24);
                             spec.add(shin);
 
-                            const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.05, 0.15), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
+                            const shoe = new THREE.Mesh(sharedGeo.shoe, shoeMat);
                             shoe.position.set(lx, -0.16, 0.27);
                             spec.add(shoe);
                         });
 
-                        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.135, 0.42, 14), shirtMat);
+                        const torso = new THREE.Mesh(sharedGeo.torso, shirtMat);
                         torso.position.y = 0.27;
                         torso.scale.set(1.12, 1, 0.72);
-                        torso.castShadow = true;
                         spec.add(torso);
 
-                        const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.168, 14, 10), shirtMat);
+                        const shoulders = new THREE.Mesh(sharedGeo.shoulders, shirtMat);
                         shoulders.position.y = 0.45;
                         shoulders.scale.set(1.15, 0.46, 0.76);
                         spec.add(shoulders);
 
-                        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.08, 12), skinMat);
+                        const neck = new THREE.Mesh(sharedGeo.neck, skinMat);
                         neck.position.y = 0.51;
                         spec.add(neck);
 
-                        const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 16), skinMat);
+                        const head = new THREE.Mesh(sharedGeo.head, skinMat);
                         head.position.y = 0.65;
                         head.scale.set(0.95, 1.05, 0.98);
-                        head.castShadow = true;
                         spec.add(head);
 
-                        const hairCap = new THREE.Mesh(
-                            new THREE.SphereGeometry(0.142, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
-                            hairMat
-                        );
+                        const hairCap = new THREE.Mesh(sharedGeo.hairCap, hairMat);
                         hairCap.position.y = 0.66;
                         spec.add(hairCap);
 
                         if (Math.random() < 0.28) {
-                            const capColor = shirtColors[Math.floor(Math.random() * shirtColors.length)];
-                            const capMat = new THREE.MeshStandardMaterial({ color: capColor, roughness: 0.5 });
-                            const brim = new THREE.Mesh(
-                                new THREE.CylinderGeometry(0.145, 0.175, 0.015, 14, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
-                                capMat
-                            );
+                            const capMat = capMats[Math.floor(Math.random() * capMats.length)];
+                            const brim = new THREE.Mesh(sharedGeo.brim, capMat);
                             brim.position.set(0, 0.71, 0.065);
                             spec.add(brim);
                         }
 
                         const leftArmPivot = new THREE.Group();
                         leftArmPivot.position.set(0.20, 0.44, 0.02);
-                        const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.11, 10), shirtMat);
+                        const lSleeve = new THREE.Mesh(sharedGeo.sleeve, shirtMat);
                         lSleeve.position.y = -0.05;
                         leftArmPivot.add(lSleeve);
-                        const lUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.036, 0.14, 10), skinMat);
+                        const lUpper = new THREE.Mesh(sharedGeo.upperArm, skinMat);
                         lUpper.position.y = -0.15;
                         leftArmPivot.add(lUpper);
 
                         const leftElbow = new THREE.Group();
                         leftElbow.position.set(0, -0.22, 0);
-                        const lForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.029, 0.19, 10), skinMat);
+                        const lForearm = new THREE.Mesh(sharedGeo.forearm, skinMat);
                         lForearm.position.y = -0.095;
                         leftElbow.add(lForearm);
-                        const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), skinMat);
+                        const lHand = new THREE.Mesh(sharedGeo.hand, skinMat);
                         lHand.position.y = -0.195;
                         lHand.scale.set(0.85, 1.15, 0.7);
                         leftElbow.add(lHand);
@@ -969,19 +963,19 @@
 
                         const rightArmPivot = new THREE.Group();
                         rightArmPivot.position.set(-0.20, 0.44, 0.02);
-                        const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.11, 10), shirtMat);
+                        const rSleeve = new THREE.Mesh(sharedGeo.sleeve, shirtMat);
                         rSleeve.position.y = -0.05;
                         rightArmPivot.add(rSleeve);
-                        const rUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.036, 0.14, 10), skinMat);
+                        const rUpper = new THREE.Mesh(sharedGeo.upperArm, skinMat);
                         rUpper.position.y = -0.15;
                         rightArmPivot.add(rUpper);
 
                         const rightElbow = new THREE.Group();
                         rightElbow.position.set(0, -0.22, 0);
-                        const rForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.029, 0.19, 10), skinMat);
+                        const rForearm = new THREE.Mesh(sharedGeo.forearm, skinMat);
                         rForearm.position.y = -0.095;
                         rightElbow.add(rForearm);
-                        const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), skinMat);
+                        const rHand = new THREE.Mesh(sharedGeo.hand, skinMat);
                         rHand.position.y = -0.195;
                         rHand.scale.set(0.85, 1.15, 0.7);
                         rightElbow.add(rHand);
@@ -1013,6 +1007,9 @@
 
         function updateSpectators(t) {
             const cheering = crowdCheerTimer > 0;
+            if (!cheering && spectatorsSettled) return;
+            spectatorsSettled = !cheering;
+
             for (const s of spectators) {
                 if (cheering) {
                     const bounce = Math.abs(Math.sin(t * s.speed + s.phase));
@@ -1034,7 +1031,7 @@
                         s.rightElbow.rotation.x = -1.25;
                     }
                 } else {
-                    s.mesh.position.y = s.baseY + Math.sin(t * 1.6 + s.phase) * 0.01;
+                    s.mesh.position.y = s.baseY;
                     s.leftArm.rotation.x = -0.35;
                     s.rightArm.rotation.x = -0.35;
                     s.leftArm.rotation.z = 0.14;
@@ -1077,151 +1074,163 @@
         targetRing.visible = false;
         scene.add(targetRing);
 
-        function buildRealisticPaddle(primaryHex) {
-            const paddle = new THREE.Group();
+        function createRoundedPaddleShape(w, h, r) {
+            const shape = new THREE.Shape();
+            const x = -w / 2;
+            const y = -h / 2;
+            shape.moveTo(x + r, y);
+            shape.lineTo(x + w - r, y);
+            shape.quadraticCurveTo(x + w, y, x + w, y + r);
+            shape.lineTo(x + w, y + h - r);
+            shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            shape.lineTo(x + r, y + h);
+            shape.quadraticCurveTo(x, y + h, x, y + h - r);
+            shape.lineTo(x, y + r);
+            shape.quadraticCurveTo(x, y, x + r, y);
+            return shape;
+        }
 
-            function makeRoundedRectShape(w, h, r) {
-                const shape = new THREE.Shape();
-                const x = -w * 0.5;
-                const y = -h * 0.5;
-                shape.moveTo(x + r, y);
-                shape.lineTo(x + w - r, y);
-                shape.quadraticCurveTo(x + w, y, x + w, y + r);
-                shape.lineTo(x + w, y + h - r);
-                shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-                shape.lineTo(x + r, y + h);
-                shape.quadraticCurveTo(x, y + h, x, y + h - r);
-                shape.lineTo(x, y + r);
-                shape.quadraticCurveTo(x, y, x + r, y);
-                return shape;
-            }
+        function createCarbonFaceTexture(primaryHex) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 340;
+            const ctx = c.getContext('2d');
 
-            const faceCanvas = document.createElement('canvas');
-            faceCanvas.width = 256;
-            faceCanvas.height = 340;
-            const fctx = faceCanvas.getContext('2d');
+            ctx.fillStyle = '#141923';
+            ctx.fillRect(0, 0, c.width, c.height);
 
-            fctx.fillStyle = '#111827';
-            fctx.fillRect(0, 0, 256, 340);
-
-            fctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
-            for (let y = 0; y < 340; y += 6) {
-                for (let x = 0; x < 256; x += 6) {
-                    if (((x + y) / 6) % 2 === 0) {
-                        fctx.fillRect(x, y, 3, 3);
-                    }
+            for (let y = 0; y < c.height; y += 6) {
+                for (let x = 0; x < c.width; x += 6) {
+                    ctx.fillStyle = ((x + y) / 6) % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.22)';
+                    ctx.fillRect(x, y, 4, 4);
                 }
             }
 
-            const hexStr = '#' + primaryHex.toString(16).padStart(6, '0');
-            fctx.fillStyle = hexStr;
-            fctx.beginPath();
-            fctx.moveTo(0, 75);
-            fctx.lineTo(44, 170);
-            fctx.lineTo(0, 265);
-            fctx.closePath();
-            fctx.fill();
+            const hexStr = '#' + new THREE.Color(primaryHex).getHexString();
+            ctx.fillStyle = hexStr;
+            ctx.beginPath();
+            ctx.moveTo(0, 52);
+            ctx.lineTo(42, 92);
+            ctx.lineTo(42, 248);
+            ctx.lineTo(0, 288);
+            ctx.closePath();
+            ctx.fill();
 
-            fctx.beginPath();
-            fctx.moveTo(256, 75);
-            fctx.lineTo(212, 170);
-            fctx.lineTo(256, 265);
-            fctx.closePath();
-            fctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(c.width, 52);
+            ctx.lineTo(c.width - 42, 92);
+            ctx.lineTo(c.width - 42, 248);
+            ctx.lineTo(c.width, 288);
+            ctx.closePath();
+            ctx.fill();
 
-            fctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-            fctx.lineWidth = 4;
-            fctx.beginPath();
-            fctx.arc(128, 170, 38, 0, Math.PI * 2);
-            fctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(c.width / 2, c.height * 0.47, 46, 0, Math.PI * 2);
+            ctx.stroke();
 
-            fctx.strokeStyle = hexStr;
-            fctx.lineWidth = 5;
-            fctx.beginPath();
-            fctx.arc(128, 170, 24, 0, Math.PI * 2);
-            fctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.font = '800 18px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PRO CARBON', c.width / 2, c.height * 0.48 + 5);
 
-            const faceTex = new THREE.CanvasTexture(faceCanvas);
-            faceTex.anisotropy = 4;
+            const tex = new THREE.CanvasTexture(c);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function buildRealisticPaddle(primaryHex) {
+            const paddle = new THREE.Group();
 
             const handle = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.0175, 0.0205, 0.135, 8),
+                new THREE.CylinderGeometry(0.0175, 0.0205, 0.132, 8),
                 new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
             );
+            handle.scale.set(0.88, 1, 1.15);
             handle.position.y = 0.068;
-            handle.castShadow = true;
             paddle.add(handle);
 
-            const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+            const wrapMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
             for (let i = 0; i < 6; i++) {
-                const ridge = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.0022, 6, 12), ridgeMat);
-                ridge.position.y = 0.024 + i * 0.018;
-                ridge.rotation.x = Math.PI * 0.44;
-                paddle.add(ridge);
+                const band = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.0022, 6, 12), wrapMat);
+                band.rotation.x = Math.PI * 0.44;
+                band.scale.set(0.88, 1.15, 1);
+                band.position.y = 0.024 + i * 0.018;
+                paddle.add(band);
             }
 
             const collar = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.021, 0.021, 0.014, 12),
+                new THREE.CylinderGeometry(0.021, 0.019, 0.018, 12),
                 new THREE.MeshStandardMaterial({ color: primaryHex, roughness: 0.45 })
             );
-            collar.position.y = 0.132;
+            collar.scale.set(0.92, 1, 1.15);
+            collar.position.y = 0.134;
             paddle.add(collar);
 
             const cap = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.022, 0.0245, 0.016, 8),
+                new THREE.CylinderGeometry(0.022, 0.024, 0.015, 8),
                 new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.45 })
             );
+            cap.scale.set(0.9, 1, 1.15);
             cap.position.y = 0.006;
             paddle.add(cap);
 
             const throat = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.044, 0.022, 0.036, 12),
-                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 })
+                new THREE.CylinderGeometry(0.042, 0.022, 0.036, 12),
+                new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.42, metalness: 0.2 })
             );
-            throat.scale.set(1.15, 1, 0.42);
+            throat.scale.set(1.1, 1, 0.36);
             throat.position.y = 0.152;
             paddle.add(throat);
 
-            const faceW = 0.206;
+            const faceW = 0.204;
             const faceH = 0.278;
-            const bumperGeo = new THREE.ExtrudeGeometry(makeRoundedRectShape(faceW + 0.012, faceH + 0.012, 0.036), {
-                depth: 0.015,
+            const cornerR = 0.036;
+
+            const guardShape = createRoundedPaddleShape(faceW + 0.014, faceH + 0.014, cornerR + 0.005);
+            const guardGeo = new THREE.ExtrudeGeometry(guardShape, {
+                depth: 0.013,
                 bevelEnabled: true,
                 bevelThickness: 0.0025,
                 bevelSize: 0.0025,
                 bevelSegments: 2
             });
-            bumperGeo.center();
+            guardGeo.center();
             const edgeGuard = new THREE.Mesh(
-                bumperGeo,
-                new THREE.MeshStandardMaterial({ color: 0x0b0f19, roughness: 0.42, metalness: 0.15 })
+                guardGeo,
+                new THREE.MeshStandardMaterial({ color: 0x0b0f19, roughness: 0.38, metalness: 0.15 })
             );
-            edgeGuard.position.y = 0.298;
+            edgeGuard.position.y = 0.302;
             edgeGuard.castShadow = true;
             paddle.add(edgeGuard);
 
-            const facePlaneGeo = new THREE.ShapeGeometry(makeRoundedRectShape(faceW - 0.004, faceH - 0.004, 0.032));
-            const posAttr = facePlaneGeo.attributes.position;
-            const uvAttr = facePlaneGeo.attributes.uv;
-            for (let i = 0; i < posAttr.count; i++) {
-                const px = posAttr.getX(i);
-                const py = posAttr.getY(i);
-                uvAttr.setXY(i, (px + faceW * 0.5) / faceW, (py + faceH * 0.5) / faceH);
-            }
-
+            const faceShape = createRoundedPaddleShape(faceW, faceH, cornerR);
+            const faceGeo = new THREE.PlaneGeometry(faceW, faceH);
+            const faceTex = createCarbonFaceTexture(primaryHex);
             const faceMat = new THREE.MeshStandardMaterial({
                 map: faceTex,
-                roughness: 0.46,
+                roughness: 0.42,
                 metalness: 0.18
             });
 
-            const frontFace = new THREE.Mesh(facePlaneGeo, faceMat);
-            frontFace.position.set(0, 0.298, 0.0102);
+            const roundedClipGeo = new THREE.ShapeGeometry(faceShape);
+            const posAttr = roundedClipGeo.attributes.position;
+            const uvAttr = roundedClipGeo.attributes.uv;
+            for (let i = 0; i < posAttr.count; i++) {
+                const px = posAttr.getX(i);
+                const py = posAttr.getY(i);
+                uvAttr.setXY(i, (px + faceW / 2) / faceW, (py + faceH / 2) / faceH);
+            }
+            faceGeo.dispose();
+
+            const frontFace = new THREE.Mesh(roundedClipGeo, faceMat);
+            frontFace.position.set(0, 0.302, 0.0092);
             paddle.add(frontFace);
 
-            const backFace = new THREE.Mesh(facePlaneGeo, faceMat);
-            backFace.position.set(0, 0.298, -0.0102);
+            const backFace = new THREE.Mesh(roundedClipGeo, faceMat);
             backFace.rotation.y = Math.PI;
+            backFace.position.set(0, 0.302, -0.0092);
             paddle.add(backFace);
 
             return paddle;
@@ -1411,8 +1420,8 @@
             const paddle = buildRealisticPaddle(config.paddleColor);
             paddle.position.set(0, -0.48, 0.02);
             paddle.rotation.order = 'YXZ';
-            paddle.rotation.x = Math.PI * 0.42;
             paddle.rotation.y = Math.PI * 0.5;
+            paddle.rotation.x = Math.PI * 0.42;
 
             function attachPaddleToHand(isLeft) {
                 leftArm.remove(paddle);
@@ -1520,7 +1529,6 @@
         // 8. OFFICIAL DOUBLES PICKLEBALL STATE, ROTATION & 15-PT WIN-ON-SERVE RULES
         // =========================================================================
         const TARGET_POINTS = 15;
-        const BASE_SHOT_SPEED_SCALE = 0.60;
 
         const state = {
             started: false,
@@ -1537,7 +1545,7 @@
             lastHitterTeam: null,
             lastHitterId: null,
             serveTargetBoxRight: false,
-            ballSpeedMult: 1.0,
+            ballSpeedMult: 0.60,
             aiErrorRate: 0.11,
             lobFrequency: 0.15,
             aiServeDelay: 0,
@@ -1551,6 +1559,10 @@
             active: false,
             bouncesThisSide: 0
         };
+
+        function getMotionScale() {
+            return Math.max(0.22, state.ballSpeedMult / 0.60);
+        }
 
         function getPartnerId(id) {
             if (id === 'human') return 'partner';
@@ -1635,10 +1647,10 @@
 
             const nearRightZ = state.servingTeam === 'near'
                 ? 7.18
-                : (nearRight.id === receiverId ? 7.18 : COURT.KITCHEN_Z + 0.25);
+                : (nearRight.id === receiverId ? 7.18 : COURT.KITCHEN_Z + 0.28);
             const nearLeftZ = state.servingTeam === 'near'
                 ? 7.18
-                : (nearLeft.id === receiverId ? 7.18 : COURT.KITCHEN_Z + 0.25);
+                : (nearLeft.id === receiverId ? 7.18 : COURT.KITCHEN_Z + 0.28);
 
             nearRight.targetPos.set(1.52, 0, nearRightZ);
             nearLeft.targetPos.set(-1.52, 0, nearLeftZ);
@@ -1649,10 +1661,10 @@
 
             const farRightZ = state.servingTeam === 'far'
                 ? -7.18
-                : (farRight.id === receiverId ? -7.18 : -(COURT.KITCHEN_Z + 0.25));
+                : (farRight.id === receiverId ? -7.18 : -(COURT.KITCHEN_Z + 0.28));
             const farLeftZ = state.servingTeam === 'far'
                 ? -7.18
-                : (farLeft.id === receiverId ? -7.18 : -(COURT.KITCHEN_Z + 0.25));
+                : (farLeft.id === receiverId ? -7.18 : -(COURT.KITCHEN_Z + 0.28));
 
             farRight.targetPos.set(-1.52, 0, farRightZ);
             farLeft.targetPos.set(1.52, 0, farLeftZ);
@@ -1681,65 +1693,62 @@
             updateHUD();
         }
 
-        function computeBallisticVelocity(startPos, targetPos, arcPeakY, shotFactor = 1.0, forceNetFault = false, isLob = false) {
+        function computeBallisticVelocity(startPos, targetPos, arcPeakY, speedScale = 1.0, forceNetFault = false) {
             const g = Math.abs(COURT.GRAVITY);
             const horizDist = Math.hypot(targetPos.x - startPos.x, targetPos.z - startPos.z);
 
-            let totalTime, vy;
-            if (isLob && !forceNetFault) {
-                const lobApexY = Math.max(arcPeakY, 3.15);
-                vy = Math.sqrt(Math.max(0.5, 2 * g * (lobApexY - startPos.y)));
-                const tUp = vy / g;
-                const tDown = Math.sqrt(Math.max(0.05, (2 * (lobApexY - targetPos.y)) / g));
-                totalTime = Math.max(0.75, tUp + tDown);
+            const shotEffort = Math.max(0.75, speedScale / Math.max(0.05, state.ballSpeedMult));
+            const baseEffectiveSpeed = 8.1 * shotEffort;
+            let totalTime = Math.max(0.32, horizDist / baseEffectiveSpeed);
+
+            let vy = (targetPos.y - startPos.y + 0.5 * g * totalTime * totalTime) / totalTime;
+            let baseAdjusted = false;
+
+            const crossesNet = (startPos.z > 0 && targetPos.z < 0) || (startPos.z < 0 && targetPos.z > 0);
+            if (crossesNet && !forceNetFault) {
+                const netRatio = Math.abs(startPos.z) / Math.max(0.01, Math.abs(targetPos.z - startPos.z));
+                const tNet = totalTime * netRatio;
+                const crossX = startPos.x + (targetPos.x - startPos.x) * netRatio;
+                const normX = Math.min(1, Math.abs(crossX) / COURT.HALF_W);
+                const netH = COURT.NET_HEIGHT_CENTER + (COURT.NET_HEIGHT_POST - COURT.NET_HEIGHT_CENTER) * (normX * normX);
+
+                const desiredMargin = arcPeakY <= 1.08 ? 0.16 : 0.24;
+                const minNetY = netH + COURT.BALL_RADIUS + desiredMargin;
+                const predictedNetY = startPos.y + vy * tNet - 0.5 * g * tNet * tNet;
+
+                if (predictedNetY < minNetY) {
+                    vy = (minNetY - startPos.y + 0.5 * g * tNet * tNet) / tNet;
+                    baseAdjusted = true;
+                }
+            }
+
+            if (arcPeakY > 2.2 && !forceNetFault) {
+                const targetApex = arcPeakY;
+                if (targetApex > startPos.y + 0.2) {
+                    vy = Math.sqrt(2 * g * (targetApex - startPos.y));
+                    baseAdjusted = true;
+                }
             } else {
-                const baseSpeed = 13.5 * BASE_SHOT_SPEED_SCALE * shotFactor;
-                totalTime = Math.max(0.32, horizDist / baseSpeed);
-
-                if (shotFactor < 0.75) {
-                    totalTime *= (0.75 / Math.max(0.28, shotFactor)) * 0.62 + 0.38;
-                }
-
-                vy = (targetPos.y - startPos.y + 0.5 * g * totalTime * totalTime) / totalTime;
-
-                const crossesNet = (startPos.z > 0 && targetPos.z < 0) || (startPos.z < 0 && targetPos.z > 0);
-                if (crossesNet && !forceNetFault) {
-                    const netRatio = Math.abs(startPos.z) / Math.max(0.01, Math.abs(targetPos.z - startPos.z));
-                    const tNet = totalTime * netRatio;
-                    const crossX = startPos.x + (targetPos.x - startPos.x) * netRatio;
-                    const normX = Math.min(1, Math.abs(crossX) / COURT.HALF_W);
-                    const netH = COURT.NET_HEIGHT_CENTER + (COURT.NET_HEIGHT_POST - COURT.NET_HEIGHT_CENTER) * (normX * normX);
-
-                    const desiredMargin = arcPeakY <= 1.08 ? 0.16 : 0.24;
-                    const minNetY = netH + COURT.BALL_RADIUS + desiredMargin;
-                    const predictedNetY = startPos.y + vy * tNet - 0.5 * g * tNet * tNet;
-
-                    if (predictedNetY < minNetY) {
-                        vy = (minNetY - startPos.y + 0.5 * g * tNet * tNet) / tNet;
-                        const disc = vy * vy - 2 * g * (targetPos.y - startPos.y);
-                        if (disc > 0) {
-                            totalTime = Math.max(0.32, (vy + Math.sqrt(disc)) / g);
-                        }
-                    }
-                }
-
                 const apexTime = vy / g;
                 if (apexTime > 0 && apexTime < totalTime) {
                     const apexY = startPos.y + (vy * vy) / (2 * g);
                     const maxApex = 1.48;
                     if (apexY > maxApex && !forceNetFault) {
                         vy = Math.sqrt(Math.max(0.25, 2 * g * (maxApex - startPos.y)));
-                        const t1 = vy / g;
-                        const t2 = Math.sqrt(Math.max(0.01, (2 * (maxApex - targetPos.y)) / g));
-                        totalTime = Math.max(0.32, t1 + t2);
+                        baseAdjusted = true;
                     }
                 }
             }
 
-            const k = state.ballSpeedMult;
-            const vx = ((targetPos.x - startPos.x) / totalTime) * k;
-            const vz = ((targetPos.z - startPos.z) / totalTime) * k;
-            return new THREE.Vector3(vx, vy * k, vz);
+            if (baseAdjusted) {
+                const disc = Math.max(0.01, vy * vy - 2 * g * (targetPos.y - startPos.y));
+                totalTime = Math.max(0.32, (vy + Math.sqrt(disc)) / g);
+            }
+
+            const motionScale = getMotionScale();
+            const vx = ((targetPos.x - startPos.x) / totalTime) * motionScale;
+            const vz = ((targetPos.z - startPos.z) / totalTime) * motionScale;
+            return new THREE.Vector3(vx, vy * motionScale, vz);
         }
 
         function executeServe(aimOffsetX = 0, power = 0.62) {
@@ -1747,7 +1756,7 @@
             const srv = players[state.serverId];
 
             if (srv.isHuman && srv.pos.z <= COURT.HALF_L + 0.14) {
-                srv.swingTimer = 0.28;
+                srv.swingTimer = 0.32;
                 srv.swingBackhand = false;
                 handleFault('faultFoot', 'far');
                 return;
@@ -1776,8 +1785,8 @@
             ball.pos.set(srv.pos.x + handSide * sideDir * 0.25, 0.94, srv.pos.z - sideDir * 0.28);
 
             const arcY = 1.24 + (1 - power) * 0.16;
-            const shotFactor = 0.94 + power * 0.24;
-            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, COURT.BALL_RADIUS, targetZ), arcY, shotFactor));
+            const speedMult = state.ballSpeedMult * (0.94 + power * 0.24);
+            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, COURT.BALL_RADIUS, targetZ), arcY, speedMult));
 
             ball.active = true;
             ball.bouncesThisSide = 0;
@@ -1892,9 +1901,8 @@
             }
 
             const prevPos = ball.pos.clone();
-            const motionScale = state.ballSpeedMult;
-            const effectiveGravity = COURT.GRAVITY * motionScale * motionScale;
-            ball.vel.y += effectiveGravity * dt;
+            const mScale = getMotionScale();
+            ball.vel.y += COURT.GRAVITY * mScale * mScale * dt;
             ball.pos.addScaledVector(ball.vel, dt);
 
             if ((prevPos.z > 0 && ball.pos.z <= 0) || (prevPos.z < 0 && ball.pos.z >= 0)) {
@@ -1923,7 +1931,7 @@
             if (ball.pos.y <= COURT.BALL_RADIUS && ball.vel.y < 0) {
                 ball.pos.y = COURT.BALL_RADIUS;
                 const impactSpeed = Math.abs(ball.vel.y);
-                playCourtBounce(impactSpeed);
+                playCourtBounce(impactSpeed / mScale);
 
                 ball.bouncesThisSide++;
                 state.rallyBounces++;
@@ -1965,7 +1973,7 @@
                     return;
                 }
 
-                ball.vel.y = Math.max(2.6 * motionScale, impactSpeed * 0.74);
+                ball.vel.y = Math.max(2.6 * mScale, impactSpeed * 0.74);
                 ball.vel.x *= 0.90;
                 ball.vel.z *= 0.90;
             }
@@ -1982,25 +1990,23 @@
         function predictBallIntercept(targetSideSign) {
             const simPos = ball.pos.clone();
             const simVel = ball.vel.clone();
-            const motionScale = state.ballSpeedMult;
-            const effectiveGravity = COURT.GRAVITY * motionScale * motionScale;
-            const step = 0.025;
-            const maxSimTime = 2.65 / Math.max(0.2, motionScale);
+            const mScale = getMotionScale();
+            const step = 0.025 / mScale;
             let bestPoint = simPos.clone();
 
-            for (let t = 0; t < maxSimTime; t += step) {
-                simVel.y += effectiveGravity * step;
+            for (let t = 0; t < 1.65 / mScale; t += step) {
+                simVel.y += COURT.GRAVITY * mScale * mScale * step;
                 simPos.addScaledVector(simVel, step);
                 if (simPos.y <= COURT.BALL_RADIUS && simVel.y < 0) {
                     simPos.y = COURT.BALL_RADIUS;
-                    simVel.y = Math.max(2.6 * motionScale, Math.abs(simVel.y) * 0.74);
+                    simVel.y = Math.max(2.6 * mScale, Math.abs(simVel.y) * 0.74);
                     simVel.x *= 0.90;
                     simVel.z *= 0.90;
                 }
                 const onSide = targetSideSign > 0 ? simPos.z > 0.35 : simPos.z < -0.35;
                 if (onSide) {
                     bestPoint.copy(simPos);
-                    if (simPos.y <= 1.65 && Math.abs(simPos.z) <= COURT.HALF_L + 1.15) {
+                    if (simPos.y <= 1.45 && Math.abs(simPos.z) <= COURT.HALF_L + 1.15) {
                         break;
                     }
                 }
@@ -2059,8 +2065,9 @@
                     const isServeReceive = state.phase === 'SERVE_FLIGHT' || state.phase === 'WAIT_RETURN_BOUNCE';
                     const intercept = predictBallIntercept(sideDir);
                     const targetX = THREE.MathUtils.clamp(intercept.x, laneMinX, laneMaxX);
-                    const minZ = p.team === 'near' ? COURT.KITCHEN_Z + 0.28 : -8.35;
-                    const maxZ = p.team === 'near' ? 8.35 : -(COURT.KITCHEN_Z + 0.28);
+                    const kitchenSafeZ = COURT.KITCHEN_Z + 0.26;
+                    const minZ = p.team === 'near' ? kitchenSafeZ : -8.35;
+                    const maxZ = p.team === 'near' ? 8.35 : -kitchenSafeZ;
                     let targetZ = THREE.MathUtils.clamp(intercept.z + sideDir * 0.35, minZ, maxZ);
 
                     if (isServeReceive) {
@@ -2108,10 +2115,12 @@
                     p.walkCycle *= 0.85;
                 }
 
+                // Keep AI feet strictly behind the Non-Volley (Kitchen) line at all times
+                const kitchenSafeZ = COURT.KITCHEN_Z + 0.26;
                 if (p.team === 'near') {
-                    p.pos.z = Math.max(p.pos.z, COURT.KITCHEN_Z + 0.26);
+                    p.pos.z = Math.max(kitchenSafeZ, p.pos.z);
                 } else {
-                    p.pos.z = Math.min(p.pos.z, -(COURT.KITCHEN_Z + 0.26));
+                    p.pos.z = Math.min(-kitchenSafeZ, p.pos.z);
                 }
             });
 
@@ -2137,17 +2146,16 @@
             const makeError = Math.random() < state.aiErrorRate;
 
             const relX = (ball.pos.x - p.pos.x) * (p.team === 'near' ? 1 : -1);
-            const isBackhand = p.isLeftHanded ? (relX > 0.08) : (relX < -0.08);
-            const lateralReach = THREE.MathUtils.clamp(Math.abs(relX) / 0.85, 0.45, 1.0);
+            const isBackhand = p.isLeftHanded ? (relX > 0.04) : (relX < -0.04);
+            const lateralReach = THREE.MathUtils.clamp(Math.abs(relX) / 0.85, 0.35, 1.0);
             p.swingBackhand = isBackhand;
             p.swingTimer = 0.34;
-            p.turnAngle = (isBackhand ? -1 : 1) * (p.isLeftHanded ? -1 : 1) * (0.95 + lateralReach * 0.48);
-            let aimX, aimZ, arcY, shotFactor, isNetFault = false, isLob = false;
+            p.turnAngle = (isBackhand ? -1 : 1) * (p.isLeftHanded ? -1.18 : 1.18) * lateralReach;
+            let aimX, aimZ, arcY, speedScale, isNetFault = false;
 
-            // Check if opponents are positioned close to the Kitchen line (ideal tactical moment to lob over their heads)
-            const oppIds = p.team === 'near' ? ['opp1', 'opp2'] : ['human', 'partner'];
-            const oppNearKitchen = oppIds.some((oid) => Math.abs(players[oid].pos.z) <= COURT.KITCHEN_Z + 1.25);
-            const doLob = !makeError && state.phase === 'OPEN_RALLY' && oppNearKitchen && (Math.random() < state.lobFrequency);
+            const oppTeam = p.team === 'near' ? ['opp1', 'opp2'] : ['human', 'partner'];
+            const oppAtKitchen = oppTeam.some((id) => Math.abs(players[id].pos.z) <= COURT.KITCHEN_Z + 1.35);
+            const hitLob = !makeError && state.phase === 'OPEN_RALLY' && oppAtKitchen && Math.random() < state.lobFrequency;
 
             if (makeError) {
                 const errType = Math.random();
@@ -2155,27 +2163,25 @@
                     aimX = THREE.MathUtils.clamp(ball.pos.x * 0.5, -2.4, 2.4);
                     aimZ = targetSideDir * 1.2;
                     arcY = 0.55;
-                    shotFactor = 0.95;
+                    speedScale = state.ballSpeedMult * 0.95;
                     isNetFault = true;
                 } else if (errType < 0.7) {
                     aimX = (Math.random() < 0.5 ? -1 : 1) * (COURT.HALF_W + 0.55);
                     aimZ = targetSideDir * (2.5 + Math.random() * 3.0);
                     arcY = 1.32;
-                    shotFactor = 1.05;
+                    speedScale = state.ballSpeedMult * 1.05;
                 } else {
                     aimX = (Math.random() - 0.5) * 4.4;
                     aimZ = targetSideDir * (COURT.HALF_L + 0.65);
                     arcY = 1.38;
-                    shotFactor = 1.08;
+                    speedScale = state.ballSpeedMult * 1.08;
                 }
-            } else if (doLob) {
-                // High tactical lob over the heads of opponents standing near the Kitchen line, landing deep near the baseline
-                const targetOppId = oppIds[Math.floor(Math.random() * oppIds.length)];
-                aimX = THREE.MathUtils.clamp(players[targetOppId].pos.x + (Math.random() - 0.5) * 1.1, -2.55, 2.55);
-                aimZ = targetSideDir * (COURT.HALF_L - 1.15 + Math.random() * 0.75);
+            } else if (hitLob) {
+                const crossSign = p.pos.x >= 0 ? -1 : 1;
+                aimX = crossSign * (1.15 + Math.random() * 1.35);
+                aimZ = targetSideDir * (COURT.HALF_L - 0.85 + Math.random() * 0.55);
                 arcY = 3.25 + Math.random() * 0.45;
-                shotFactor = 0.92;
-                isLob = true;
+                speedScale = state.ballSpeedMult * 0.86;
             } else if (state.phase === 'OPEN_RALLY' && atKitchen && Math.random() < 0.72) {
                 const humanSideSign = players.human.pos.x >= 0 ? 1 : -1;
                 const aimAtHuman = p.team === 'far' && Math.random() < 0.55;
@@ -2183,33 +2189,33 @@
                 aimX = crossSign * (1.15 + Math.random() * 1.45);
                 aimZ = targetSideDir * (1.32 + Math.random() * 0.62);
                 arcY = 1.04 + Math.random() * 0.04;
-                shotFactor = 0.84;
+                speedScale = state.ballSpeedMult * 0.84;
             } else if (p.team === 'far' && Math.random() < 0.58) {
                 const humanX = THREE.MathUtils.clamp(players.human.pos.x + (Math.random() - 0.5) * 1.25, -2.65, 2.65);
                 aimX = humanX;
                 if (players.human.pos.z > 4.65) {
                     aimZ = 5.35 + Math.random() * 1.05;
                     arcY = 1.20;
-                    shotFactor = 1.04;
+                    speedScale = state.ballSpeedMult * 1.04;
                 } else {
                     aimZ = 2.25 + Math.random() * 2.85;
                     arcY = 1.14 + Math.random() * 0.10;
-                    shotFactor = 0.94 + Math.random() * 0.16;
+                    speedScale = state.ballSpeedMult * (0.94 + Math.random() * 0.16);
                 }
             } else if (Math.random() < 0.64) {
                 const crossSign = p.pos.x >= 0 ? -1 : 1;
                 aimX = crossSign * (1.25 + Math.random() * 1.40);
                 aimZ = targetSideDir * (2.35 + Math.random() * 3.45);
                 arcY = 1.16 + Math.random() * 0.10;
-                shotFactor = 0.94 + Math.random() * 0.16;
+                speedScale = state.ballSpeedMult * (0.94 + Math.random() * 0.16);
             } else {
                 aimX = THREE.MathUtils.clamp(p.pos.x + (Math.random() - 0.5) * 1.4, -2.65, 2.65);
                 aimZ = targetSideDir * (2.6 + Math.random() * 3.4);
                 arcY = 1.18 + Math.random() * 0.10;
-                shotFactor = 0.96 + Math.random() * 0.16;
+                speedScale = state.ballSpeedMult * (0.96 + Math.random() * 0.16);
             }
 
-            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(aimX, COURT.BALL_RADIUS, aimZ), arcY, shotFactor, isNetFault, isLob));
+            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(aimX, COURT.BALL_RADIUS, aimZ), arcY, speedScale, isNetFault));
             ball.bouncesThisSide = 0;
             state.lastHitterTeam = p.team;
             state.lastHitterId = p.id;
@@ -2223,9 +2229,9 @@
                 let desiredTurn = 0;
                 if (ball.active && ((p.team === 'near' && ball.pos.z > 0) || (p.team === 'far' && ball.pos.z < 0))) {
                     const relX = (ball.pos.x - p.pos.x) * (p.team === 'near' ? 1 : -1);
-                    const isBh = p.isLeftHanded ? (relX > 0.08) : (relX < -0.08);
-                    const lateralReach = THREE.MathUtils.clamp(Math.abs(relX) / 0.95, 0.35, 1.0);
-                    desiredTurn = (isBh ? -1 : 1) * (p.isLeftHanded ? -1 : 1) * (0.68 + lateralReach * 0.42);
+                    const isBh = p.isLeftHanded ? (relX > 0.04) : (relX < -0.04);
+                    const reachScale = THREE.MathUtils.clamp(Math.abs(relX) / 0.85, 0.35, 1.0);
+                    desiredTurn = (isBh ? -1 : 1) * (p.isLeftHanded ? -0.95 : 0.95) * reachScale;
                 }
 
                 if (p.swingTimer > 0) {
@@ -2238,9 +2244,9 @@
                     activeArm.rotation.x = -0.35 - swingArc * 1.45;
                     activeArm.rotation.z = (p.swingBackhand ? -1 : 1) * (p.isLeftHanded ? -0.45 : 0.45) * swingArc;
                     offArm.rotation.x = -0.25 + swingArc * 0.35;
-                    const currentTurn = p.turnAngle * (1 - progress * 0.35);
-                    p.mesh.rotation.y = p.baseFacing + currentTurn * 0.65;
-                    p.torsoGroup.rotation.y = currentTurn * 0.50;
+                    const bodyRot = p.turnAngle * (1 - progress * 0.35);
+                    p.torsoGroup.rotation.y = bodyRot * 0.45;
+                    p.mesh.rotation.y = p.baseFacing + bodyRot * 0.72;
                 } else {
                     const activeArm = p.isLeftHanded ? p.leftArm : p.rightArm;
                     const offArm = p.isLeftHanded ? p.rightArm : p.leftArm;
@@ -2248,8 +2254,8 @@
                     activeArm.rotation.z = THREE.MathUtils.lerp(activeArm.rotation.z, 0, dt * 10);
                     offArm.rotation.x = THREE.MathUtils.lerp(offArm.rotation.x, -0.32, dt * 10);
                     p.turnAngle = THREE.MathUtils.lerp(p.turnAngle, desiredTurn, dt * 10);
-                    p.mesh.rotation.y = p.baseFacing + p.turnAngle * 0.65;
-                    p.torsoGroup.rotation.y = p.turnAngle * 0.50;
+                    p.torsoGroup.rotation.y = p.turnAngle * 0.45;
+                    p.mesh.rotation.y = p.baseFacing + p.turnAngle * 0.72;
                 }
 
                 const stride = Math.sin(p.walkCycle) * 0.32;
@@ -2259,7 +2265,7 @@
         }
 
         // =========================================================================
-        // 11. HUMAN PLAYER CONTROLS (MOUSE + MOBILE TOUCH DRAG & TAP BUTTON)
+        // 11. HUMAN PLAYER CONTROLS (MOUSE + MOBILE TOUCH DRAG)
         // =========================================================================
         const raycaster = new THREE.Raycaster();
         const pointerNDC = new THREE.Vector2();
@@ -2329,11 +2335,11 @@
 
             const h = players.human;
             const relX = ball.pos.x - h.pos.x;
-            const isBackhand = h.isLeftHanded ? (relX > 0.08) : (relX < -0.08);
-            const lateralReach = THREE.MathUtils.clamp(Math.abs(relX) / 0.85, 0.45, 1.0);
+            const isBackhand = h.isLeftHanded ? (relX > 0.04) : (relX < -0.04);
+            const lateralReach = THREE.MathUtils.clamp(Math.abs(relX) / 0.85, 0.35, 1.0);
             h.swingBackhand = isBackhand;
             h.swingTimer = 0.34;
-            h.turnAngle = (isBackhand ? -1 : 1) * (h.isLeftHanded ? -1 : 1) * (0.95 + lateralReach * 0.48);
+            h.turnAngle = (isBackhand ? -1 : 1) * (h.isLeftHanded ? -1.18 : 1.18) * lateralReach;
 
             if (!ball.active) return;
 
@@ -2357,33 +2363,31 @@
             }
 
             const atKitchen = h.pos.z <= COURT.KITCHEN_Z + 1.15;
-            const oppNearKitchen = Math.abs(players.opp1.pos.z) <= COURT.KITCHEN_Z + 1.25 ||
-                                   Math.abs(players.opp2.pos.z) <= COURT.KITCHEN_Z + 1.25;
-            const doHumanLob = state.phase === 'OPEN_RALLY' && oppNearKitchen && (Math.random() < state.lobFrequency);
-            let targetX, targetZ, arcY, shotFactor, isLob = false;
+            const farOppAtKitchen = Math.abs(players.opp1.pos.z) <= COURT.KITCHEN_Z + 1.35 || Math.abs(players.opp2.pos.z) <= COURT.KITCHEN_Z + 1.35;
+            const humanLob = state.phase === 'OPEN_RALLY' && atKitchen && farOppAtKitchen && Math.random() < state.lobFrequency;
+            let targetX, targetZ, arcY, speedScale;
 
-            if (doHumanLob) {
-                const defaultDiagX = h.pos.x >= 0 ? -1.45 : 1.45;
-                targetX = THREE.MathUtils.clamp(defaultDiagX + aimOffsetX * 2.4, -2.55, 2.55);
-                targetZ = -(COURT.HALF_L - 1.15 + Math.random() * 0.70);
-                arcY = 3.25 + Math.random() * 0.45;
-                shotFactor = 0.92;
-                isLob = true;
+            if (humanLob) {
+                const defaultDiagX = h.pos.x >= 0 ? -1.35 : 1.35;
+                targetX = THREE.MathUtils.clamp(defaultDiagX + aimOffsetX * 2.2, -2.55, 2.55);
+                targetZ = -(COURT.HALF_L - 0.75);
+                arcY = 3.45;
+                speedScale = state.ballSpeedMult * 0.86;
             } else if (state.phase === 'OPEN_RALLY' && atKitchen && Math.abs(aimOffsetX) < 0.22 && power < 0.68) {
                 const crossSign = h.pos.x >= 0 ? -1 : 1;
                 targetX = crossSign * (1.35 + Math.random() * 1.15);
                 targetZ = -(1.32 + Math.random() * 0.58);
                 arcY = 1.03;
-                shotFactor = 0.85;
+                speedScale = state.ballSpeedMult * 0.85;
             } else {
                 const defaultDiagX = h.pos.x >= 0 ? -1.45 : 1.45;
                 targetX = THREE.MathUtils.clamp(defaultDiagX + aimOffsetX * 2.85, -2.85, 2.85);
                 targetZ = -(2.45 + power * 3.85);
                 arcY = 1.10 + (1 - power) * 0.18;
-                shotFactor = 0.94 + power * 0.28;
+                speedScale = state.ballSpeedMult * (0.94 + power * 0.28);
             }
 
-            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, COURT.BALL_RADIUS, targetZ), arcY, shotFactor, false, isLob));
+            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, COURT.BALL_RADIUS, targetZ), arcY, speedScale));
             ball.bouncesThisSide = 0;
             state.lastHitterTeam = 'near';
             state.lastHitterId = 'human';
@@ -2560,23 +2564,23 @@
         });
 
         document.getElementById('ballSpeedSlider').addEventListener('input', (e) => {
-            const pct = parseFloat(e.target.value);
-            const prevScale = state.ballSpeedMult;
-            const newScale = pct <= 50
-                ? 0.22 + (pct / 50) * (1.0 - 0.22)
-                : 1.0 + ((pct - 50) / 50) * (1.85 - 1.0);
-            state.ballSpeedMult = newScale;
+            const pct = parseInt(e.target.value, 10);
+            const prevScale = getMotionScale();
+            state.ballSpeedMult = pct <= 50
+                ? 0.13 + (pct / 50) * (0.60 - 0.13)
+                : 0.60 + ((pct - 50) / 50) * (1.12 - 0.60);
+            const newScale = getMotionScale();
             if (ball.active && prevScale > 0) {
                 ball.vel.multiplyScalar(newScale / prevScale);
             }
-            document.getElementById('ballSpeedVal').textContent = `${Math.round(pct)}%`;
+            document.getElementById('ballSpeedVal').textContent = `${pct}%`;
         });
 
         document.getElementById('zoomSlider').addEventListener('input', (e) => {
-            const pct = parseFloat(e.target.value);
+            const pct = parseInt(e.target.value, 10);
             cameraZoom = pct / 100;
+            document.getElementById('zoomVal').textContent = `${pct}%`;
             fitCameraToViewport();
-            document.getElementById('zoomVal').textContent = `${Math.round(pct)}%`;
         });
 
         document.getElementById('aiErrorSlider').addEventListener('input', (e) => {
@@ -2598,9 +2602,22 @@
         // 13. MAIN ANIMATION LOOP
         // =========================================================================
         let lastTime = performance.now();
+        let lastRenderTime = 0;
 
         function animate(now) {
             requestAnimationFrame(animate);
+            if (document.hidden) {
+                lastTime = now;
+                return;
+            }
+
+            // Throttle idle modal background frames to 30 FPS to keep mobile & desktop cool
+            const isIdleModal = !state.started || state.gameOver;
+            if (isIdleModal && (now - lastRenderTime) < 32) {
+                return;
+            }
+            lastRenderTime = now;
+
             const dt = Math.min(0.05, (now - lastTime) / 1000);
             lastTime = now;
 
@@ -2634,6 +2651,7 @@
             renderer.render(scene, camera);
         }
 
+        // Initial scene setup
         positionPlayersForServe();
         updateHUD();
 
