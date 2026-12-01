@@ -175,7 +175,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.91</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.92</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -2501,7 +2501,6 @@
             lastPointerPos = { x: e.clientX, y: e.clientY };
             const pt = screenToCourt(e.clientX, e.clientY);
             if (pt) moveHumanToWorld(pt);
-            document.getElementById('powerMeterWrap').classList.remove('hidden');
         });
 
         window.addEventListener('pointerup', (e) => {
