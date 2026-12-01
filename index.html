@@ -162,11 +162,20 @@
                     <span id="aiErrorVal" class="text-xs font-black text-white w-9 text-right">11%</span>
                 </div>
             </div>
+            <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
+                <label id="lobSliderLabel" for="lobFreqSlider" class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300 whitespace-nowrap">
+                    LOBS
+                </label>
+                <div class="flex items-center gap-2">
+                    <input id="lobFreqSlider" type="range" min="0" max="0.80" step="0.05" value="0.15" class="w-24 sm:w-20">
+                    <span id="lobFreqVal" class="text-xs font-black text-white w-9 text-right">15%</span>
+                </div>
+            </div>
         </div>
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.82</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.83</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -257,6 +266,7 @@
                 speedLabel: 'VITESSE BALLE',
                 zoomLabel: 'ZOOM',
                 errorLabel: 'FAUTES IA',
+                lobLabel: 'LOBS',
                 modalTitle: 'Pickleball 3D — Double',
                 modalDesc: 'Faites équipe avec <strong class="text-emerald-300">Nathalie</strong> contre <strong class="text-amber-300">Daniel & Marie</strong> dans un match en 15 points (dernier point gagné au service).',
                 rulesHtml: `
@@ -310,6 +320,7 @@
                 speedLabel: 'BALL SPEED',
                 zoomLabel: 'ZOOM',
                 errorLabel: 'AI ERRORS',
+                lobLabel: 'LOBS',
                 modalTitle: '3D Doubles Pickleball',
                 modalDesc: 'Team up with <strong class="text-emerald-300">Nathalie</strong> against <strong class="text-amber-300">Daniel & Marie</strong> in a 15-point match (final point must be won on serve).',
                 rulesHtml: `
@@ -1527,6 +1538,7 @@
             serveTargetBoxRight: false,
             ballSpeedMult: 1.0,
             aiErrorRate: 0.11,
+            lobFrequency: 0.15,
             aiServeDelay: 0,
             pointOverTimer: 0,
             calloutTimer: 0
@@ -1668,49 +1680,58 @@
             updateHUD();
         }
 
-        function computeBallisticVelocity(startPos, targetPos, arcPeakY, shotFactor = 1.0, forceNetFault = false) {
+        function computeBallisticVelocity(startPos, targetPos, arcPeakY, shotFactor = 1.0, forceNetFault = false, isLob = false) {
             const g = Math.abs(COURT.GRAVITY);
             const horizDist = Math.hypot(targetPos.x - startPos.x, targetPos.z - startPos.z);
 
-            const baseSpeed = 13.5 * BASE_SHOT_SPEED_SCALE * shotFactor;
-            let totalTime = Math.max(0.32, horizDist / baseSpeed);
+            let totalTime, vy;
+            if (isLob && !forceNetFault) {
+                const lobApexY = Math.max(arcPeakY, 3.15);
+                vy = Math.sqrt(Math.max(0.5, 2 * g * (lobApexY - startPos.y)));
+                const tUp = vy / g;
+                const tDown = Math.sqrt(Math.max(0.05, (2 * (lobApexY - targetPos.y)) / g));
+                totalTime = Math.max(0.75, tUp + tDown);
+            } else {
+                const baseSpeed = 13.5 * BASE_SHOT_SPEED_SCALE * shotFactor;
+                totalTime = Math.max(0.32, horizDist / baseSpeed);
 
-            if (shotFactor < 0.75) {
-                totalTime *= (0.75 / Math.max(0.28, shotFactor)) * 0.62 + 0.38;
-            }
+                if (shotFactor < 0.75) {
+                    totalTime *= (0.75 / Math.max(0.28, shotFactor)) * 0.62 + 0.38;
+                }
 
-            let vy = (targetPos.y - startPos.y + 0.5 * g * totalTime * totalTime) / totalTime;
+                vy = (targetPos.y - startPos.y + 0.5 * g * totalTime * totalTime) / totalTime;
 
-            const crossesNet = (startPos.z > 0 && targetPos.z < 0) || (startPos.z < 0 && targetPos.z > 0);
-            if (crossesNet && !forceNetFault) {
-                const netRatio = Math.abs(startPos.z) / Math.max(0.01, Math.abs(targetPos.z - startPos.z));
-                const tNet = totalTime * netRatio;
-                const crossX = startPos.x + (targetPos.x - startPos.x) * netRatio;
-                const normX = Math.min(1, Math.abs(crossX) / COURT.HALF_W);
-                const netH = COURT.NET_HEIGHT_CENTER + (COURT.NET_HEIGHT_POST - COURT.NET_HEIGHT_CENTER) * (normX * normX);
+                const crossesNet = (startPos.z > 0 && targetPos.z < 0) || (startPos.z < 0 && targetPos.z > 0);
+                if (crossesNet && !forceNetFault) {
+                    const netRatio = Math.abs(startPos.z) / Math.max(0.01, Math.abs(targetPos.z - startPos.z));
+                    const tNet = totalTime * netRatio;
+                    const crossX = startPos.x + (targetPos.x - startPos.x) * netRatio;
+                    const normX = Math.min(1, Math.abs(crossX) / COURT.HALF_W);
+                    const netH = COURT.NET_HEIGHT_CENTER + (COURT.NET_HEIGHT_POST - COURT.NET_HEIGHT_CENTER) * (normX * normX);
 
-                const desiredMargin = arcPeakY <= 1.08 ? 0.16 : 0.24;
-                const minNetY = netH + COURT.BALL_RADIUS + desiredMargin;
-                const predictedNetY = startPos.y + vy * tNet - 0.5 * g * tNet * tNet;
+                    const desiredMargin = arcPeakY <= 1.08 ? 0.16 : 0.24;
+                    const minNetY = netH + COURT.BALL_RADIUS + desiredMargin;
+                    const predictedNetY = startPos.y + vy * tNet - 0.5 * g * tNet * tNet;
 
-                if (predictedNetY < minNetY) {
-                    vy = (minNetY - startPos.y + 0.5 * g * tNet * tNet) / tNet;
-                    const disc = vy * vy - 2 * g * (targetPos.y - startPos.y);
-                    if (disc > 0) {
-                        totalTime = Math.max(0.32, (vy + Math.sqrt(disc)) / g);
+                    if (predictedNetY < minNetY) {
+                        vy = (minNetY - startPos.y + 0.5 * g * tNet * tNet) / tNet;
+                        const disc = vy * vy - 2 * g * (targetPos.y - startPos.y);
+                        if (disc > 0) {
+                            totalTime = Math.max(0.32, (vy + Math.sqrt(disc)) / g);
+                        }
                     }
                 }
-            }
 
-            const apexTime = vy / g;
-            if (apexTime > 0 && apexTime < totalTime) {
-                const apexY = startPos.y + (vy * vy) / (2 * g);
-                const maxApex = 1.48;
-                if (apexY > maxApex && !forceNetFault) {
-                    vy = Math.sqrt(Math.max(0.25, 2 * g * (maxApex - startPos.y)));
-                    const t1 = vy / g;
-                    const t2 = Math.sqrt(Math.max(0.01, (2 * (maxApex - targetPos.y)) / g));
-                    totalTime = Math.max(0.32, t1 + t2);
+                const apexTime = vy / g;
+                if (apexTime > 0 && apexTime < totalTime) {
+                    const apexY = startPos.y + (vy * vy) / (2 * g);
+                    const maxApex = 1.48;
+                    if (apexY > maxApex && !forceNetFault) {
+                        vy = Math.sqrt(Math.max(0.25, 2 * g * (maxApex - startPos.y)));
+                        const t1 = vy / g;
+                        const t2 = Math.sqrt(Math.max(0.01, (2 * (maxApex - targetPos.y)) / g));
+                        totalTime = Math.max(0.32, t1 + t2);
+                    }
                 }
             }
 
@@ -1724,7 +1745,6 @@
             if (state.phase !== 'PRE_SERVE' || state.gameOver) return;
             const srv = players[state.serverId];
 
-            // Serve foot fault check when human steps on or inside the baseline
             if (srv.isHuman && srv.pos.z <= COURT.HALF_L + 0.14) {
                 srv.swingTimer = 0.28;
                 srv.swingBackhand = false;
@@ -1826,8 +1846,6 @@
                     playCrowdApplause(1.5);
                 }
 
-                // Rally Scoring Side-Out: Keep existing team left/right court positions;
-                // whoever is currently on the Right serves if score is even, or on the Left if score is odd.
                 state.servingTeam = pointToTeam;
                 state.serverNumber = 1;
                 if (pointToTeam === 'near') {
@@ -1966,7 +1984,7 @@
             const motionScale = state.ballSpeedMult;
             const effectiveGravity = COURT.GRAVITY * motionScale * motionScale;
             const step = 0.025;
-            const maxSimTime = 1.65 / Math.max(0.2, motionScale);
+            const maxSimTime = 2.65 / Math.max(0.2, motionScale);
             let bestPoint = simPos.clone();
 
             for (let t = 0; t < maxSimTime; t += step) {
@@ -1981,7 +1999,7 @@
                 const onSide = targetSideSign > 0 ? simPos.z > 0.35 : simPos.z < -0.35;
                 if (onSide) {
                     bestPoint.copy(simPos);
-                    if (simPos.y <= 1.45 && Math.abs(simPos.z) <= COURT.HALF_L + 1.15) {
+                    if (simPos.y <= 1.65 && Math.abs(simPos.z) <= COURT.HALF_L + 1.15) {
                         break;
                     }
                 }
@@ -2056,7 +2074,7 @@
                     const dist = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
                     const mustBounceFirst = (state.phase === 'WAIT_RETURN_BOUNCE' || state.phase === 'WAIT_THIRD_BOUNCE') && ball.bouncesThisSide === 0;
 
-                    if (onMySide && !mustBounceFirst && dist < 1.65 && ball.pos.y <= 2.75 && ball.pos.y >= 0.04) {
+                    if (onMySide && !mustBounceFirst && dist < 1.65 && ball.pos.y <= 2.35 && ball.pos.y >= 0.04) {
                         executeAIShot(p);
                     }
                 } else {
@@ -2089,7 +2107,6 @@
                     p.walkCycle *= 0.85;
                 }
 
-                // Keep AI players' shoes cleanly behind the Non-Volley Zone (Kitchen) line
                 if (p.team === 'near') {
                     p.pos.z = Math.max(p.pos.z, COURT.KITCHEN_Z + 0.26);
                 } else {
@@ -2124,7 +2141,12 @@
             p.swingBackhand = isBackhand;
             p.swingTimer = 0.34;
             p.turnAngle = (isBackhand ? -1 : 1) * (p.isLeftHanded ? -1 : 1) * (0.95 + lateralReach * 0.48);
-            let aimX, aimZ, arcY, shotFactor, isNetFault = false;
+            let aimX, aimZ, arcY, shotFactor, isNetFault = false, isLob = false;
+
+            // Check if opponents are positioned close to the Kitchen line (ideal tactical moment to lob over their heads)
+            const oppIds = p.team === 'near' ? ['opp1', 'opp2'] : ['human', 'partner'];
+            const oppNearKitchen = oppIds.some((oid) => Math.abs(players[oid].pos.z) <= COURT.KITCHEN_Z + 1.25);
+            const doLob = !makeError && state.phase === 'OPEN_RALLY' && oppNearKitchen && (Math.random() < state.lobFrequency);
 
             if (makeError) {
                 const errType = Math.random();
@@ -2145,6 +2167,14 @@
                     arcY = 1.38;
                     shotFactor = 1.08;
                 }
+            } else if (doLob) {
+                // High tactical lob over the heads of opponents standing near the Kitchen line, landing deep near the baseline
+                const targetOppId = oppIds[Math.floor(Math.random() * oppIds.length)];
+                aimX = THREE.MathUtils.clamp(players[targetOppId].pos.x + (Math.random() - 0.5) * 1.1, -2.55, 2.55);
+                aimZ = targetSideDir * (COURT.HALF_L - 1.15 + Math.random() * 0.75);
+                arcY = 3.25 + Math.random() * 0.45;
+                shotFactor = 0.92;
+                isLob = true;
             } else if (state.phase === 'OPEN_RALLY' && atKitchen && Math.random() < 0.72) {
                 const humanSideSign = players.human.pos.x >= 0 ? 1 : -1;
                 const aimAtHuman = p.team === 'far' && Math.random() < 0.55;
@@ -2178,7 +2208,7 @@
                 shotFactor = 0.96 + Math.random() * 0.16;
             }
 
-            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(aimX, COURT.BALL_RADIUS, aimZ), arcY, shotFactor, isNetFault));
+            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(aimX, COURT.BALL_RADIUS, aimZ), arcY, shotFactor, isNetFault, isLob));
             ball.bouncesThisSide = 0;
             state.lastHitterTeam = p.team;
             state.lastHitterId = p.id;
@@ -2307,7 +2337,7 @@
             if (!ball.active) return;
 
             const dist = Math.hypot(ball.pos.x - h.pos.x, ball.pos.z - h.pos.z);
-            const inReach = ball.pos.z > 0.10 && dist < 1.85 && ball.pos.y <= 2.85 && ball.pos.y >= 0.02;
+            const inReach = ball.pos.z > 0.10 && dist < 1.85 && ball.pos.y <= 2.45 && ball.pos.y >= 0.02;
 
             if (!inReach) {
                 playPaddlePop(0.25);
@@ -2326,9 +2356,19 @@
             }
 
             const atKitchen = h.pos.z <= COURT.KITCHEN_Z + 1.15;
-            let targetX, targetZ, arcY, shotFactor;
+            const oppNearKitchen = Math.abs(players.opp1.pos.z) <= COURT.KITCHEN_Z + 1.25 ||
+                                   Math.abs(players.opp2.pos.z) <= COURT.KITCHEN_Z + 1.25;
+            const doHumanLob = state.phase === 'OPEN_RALLY' && oppNearKitchen && (Math.random() < state.lobFrequency);
+            let targetX, targetZ, arcY, shotFactor, isLob = false;
 
-            if (state.phase === 'OPEN_RALLY' && atKitchen && Math.abs(aimOffsetX) < 0.22 && power < 0.68) {
+            if (doHumanLob) {
+                const defaultDiagX = h.pos.x >= 0 ? -1.45 : 1.45;
+                targetX = THREE.MathUtils.clamp(defaultDiagX + aimOffsetX * 2.4, -2.55, 2.55);
+                targetZ = -(COURT.HALF_L - 1.15 + Math.random() * 0.70);
+                arcY = 3.25 + Math.random() * 0.45;
+                shotFactor = 0.92;
+                isLob = true;
+            } else if (state.phase === 'OPEN_RALLY' && atKitchen && Math.abs(aimOffsetX) < 0.22 && power < 0.68) {
                 const crossSign = h.pos.x >= 0 ? -1 : 1;
                 targetX = crossSign * (1.35 + Math.random() * 1.15);
                 targetZ = -(1.32 + Math.random() * 0.58);
@@ -2342,7 +2382,7 @@
                 shotFactor = 0.94 + power * 0.28;
             }
 
-            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, COURT.BALL_RADIUS, targetZ), arcY, shotFactor));
+            ball.vel.copy(computeBallisticVelocity(ball.pos, new THREE.Vector3(targetX, COURT.BALL_RADIUS, targetZ), arcY, shotFactor, false, isLob));
             ball.bouncesThisSide = 0;
             state.lastHitterTeam = 'near';
             state.lastHitterId = 'human';
@@ -2412,6 +2452,7 @@
             document.getElementById('speedSliderLabel').textContent = t.speedLabel;
             document.getElementById('zoomSliderLabel').textContent = t.zoomLabel;
             document.getElementById('errorSliderLabel').textContent = t.errorLabel;
+            document.getElementById('lobSliderLabel').textContent = t.lobLabel;
 
             const handText = players.human.isLeftHanded ? t.leftHanded : t.rightHanded;
             document.getElementById('handedBtn').textContent = `✋ ${handText}`;
@@ -2540,6 +2581,11 @@
         document.getElementById('aiErrorSlider').addEventListener('input', (e) => {
             state.aiErrorRate = parseFloat(e.target.value);
             document.getElementById('aiErrorVal').textContent = `${Math.round(state.aiErrorRate * 100)}%`;
+        });
+
+        document.getElementById('lobFreqSlider').addEventListener('input', (e) => {
+            state.lobFrequency = parseFloat(e.target.value);
+            document.getElementById('lobFreqVal').textContent = `${Math.round(state.lobFrequency * 100)}%`;
         });
 
         window.addEventListener('resize', () => {
