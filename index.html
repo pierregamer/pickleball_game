@@ -66,6 +66,13 @@
         .callout-animate {
             animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
     </style>
 </head>
 <body class="relative w-full h-full overflow-hidden bg-slate-950 text-white">
@@ -92,23 +99,23 @@
             </div>
         </div>
 
-        <div class="pointer-events-auto flex items-center gap-2 rounded-2xl bg-slate-900/85 px-3 py-2 shadow-2xl border border-white/15 backdrop-blur-md">
-            <div id="rallyPhaseBadge" class="rounded-xl bg-sky-500/20 border border-sky-400/30 px-3 py-1 text-xs font-extrabold text-sky-200">
+        <div class="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto no-scrollbar rounded-2xl bg-slate-900/85 px-3 py-2 shadow-2xl border border-white/15 backdrop-blur-md">
+            <div id="rallyPhaseBadge" class="shrink-0 whitespace-nowrap rounded-xl bg-sky-500/20 border border-sky-400/30 px-3 py-1 text-xs font-extrabold text-sky-200">
                 SERVICE : VOUS
             </div>
-            <button id="handedBtn" class="rounded-xl bg-amber-500/25 hover:bg-amber-500/40 active:scale-95 transition px-3 py-1.5 text-xs font-extrabold text-amber-200 border border-amber-400/30" title="Main / Handedness">
+            <button id="handedBtn" class="shrink-0 whitespace-nowrap rounded-xl bg-amber-500/25 hover:bg-amber-500/40 active:scale-95 transition px-3 py-1.5 text-xs font-extrabold text-amber-200 border border-amber-400/30" title="Main / Handedness">
                 ✋ DROITIER
             </button>
-            <button id="restartBtn" class="rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 active:scale-95 transition px-3 py-1.5 text-xs font-extrabold text-emerald-200 border border-emerald-400/30">
+            <button id="restartBtn" class="shrink-0 whitespace-nowrap rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 active:scale-95 transition px-3 py-1.5 text-xs font-extrabold text-emerald-200 border border-emerald-400/30">
                 REJOUER
             </button>
-            <button id="rulesBtn" class="rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition px-3 py-1.5 text-xs font-bold text-white border border-white/10">
+            <button id="rulesBtn" class="shrink-0 whitespace-nowrap rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition px-3 py-1.5 text-xs font-bold text-white border border-white/10">
                 RÈGLES
             </button>
-            <button id="langBtn" class="rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 active:scale-95 transition px-3 py-1.5 text-xs font-extrabold text-indigo-200 border border-indigo-400/30">
+            <button id="langBtn" class="shrink-0 whitespace-nowrap rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 active:scale-95 transition px-3 py-1.5 text-xs font-extrabold text-indigo-200 border border-indigo-400/30">
                 EN / FR
             </button>
-            <button id="soundBtn" class="rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition px-2.5 py-1.5 text-xs font-bold text-white border border-white/10" title="Son">
+            <button id="soundBtn" class="shrink-0 whitespace-nowrap rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition px-2.5 py-1.5 text-xs font-bold text-white border border-white/10" title="Son">
                 🔊
             </button>
         </div>
@@ -175,7 +182,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.92</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.93</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
