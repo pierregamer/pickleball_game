@@ -175,7 +175,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.85</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.91</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -617,7 +617,7 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
 
         function fitCameraToViewport() {
@@ -651,12 +651,11 @@
         sunLight.shadow.mapSize.width = 1024;
         sunLight.shadow.mapSize.height = 1024;
         sunLight.shadow.camera.near = 2;
-        sunLight.shadow.camera.far = 42;
-        const d = 12;
-        sunLight.shadow.camera.left = -d;
-        sunLight.shadow.camera.right = d;
-        sunLight.shadow.camera.top = d;
-        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.camera.far = 36;
+        sunLight.shadow.camera.left = -4.6;
+        sunLight.shadow.camera.right = 4.6;
+        sunLight.shadow.camera.top = 8.8;
+        sunLight.shadow.camera.bottom = -8.8;
         sunLight.shadow.bias = -0.0005;
         scene.add(sunLight);
 
@@ -665,182 +664,197 @@
         scene.add(fillLight);
 
         // =========================================================================
-        // 5. TOURNAMENT COURT, NET & CLUB DE PICKLEBALL DE BROMONT BRANDING
+        // 5. PICKLEBALL COURT, KITCHEN ZONES, WHITE LINES, NET & BANNERS
         // =========================================================================
-        function buildCourt() {
-            const apronColor = new THREE.Color(0x1b4332).convertSRGBToLinear();
-            const apronGeo = new THREE.PlaneGeometry(11.8, 20.2);
-            const apronMat = new THREE.MeshStandardMaterial({ color: apronColor, roughness: 0.9 });
-            const apron = new THREE.Mesh(apronGeo, apronMat);
-            apron.rotation.x = -Math.PI / 2;
-            apron.position.y = -0.004;
-            apron.receiveShadow = true;
-            scene.add(apron);
+        function buildPickleballCourt() {
+            // Outer green stadium surround apron
+            const surround = new THREE.Mesh(
+                new THREE.PlaneGeometry(18.5, 25.5),
+                new THREE.MeshStandardMaterial({ color: 0x052412, roughness: 0.85 })
+            );
+            surround.rotation.x = -Math.PI / 2;
+            surround.position.y = -0.004;
+            surround.receiveShadow = true;
+            scene.add(surround);
 
-            const courtColor = new THREE.Color(0x0f2d5e).convertSRGBToLinear();
-            const courtGeo = new THREE.PlaneGeometry(COURT.WIDTH, COURT.LENGTH);
-            const courtMat = new THREE.MeshStandardMaterial({ color: courtColor, roughness: 0.78 });
-            const court = new THREE.Mesh(courtGeo, courtMat);
-            court.rotation.x = -Math.PI / 2;
-            court.position.y = 0;
-            court.receiveShadow = true;
-            scene.add(court);
+            // Inner blue playing surface
+            const courtSurface = new THREE.Mesh(
+                new THREE.PlaneGeometry(COURT.WIDTH, COURT.LENGTH),
+                new THREE.MeshStandardMaterial({ color: 0x061630, roughness: 0.72 })
+            );
+            courtSurface.rotation.x = -Math.PI / 2;
+            courtSurface.position.y = 0.0;
+            courtSurface.receiveShadow = true;
+            scene.add(courtSurface);
 
-            const nvzColor = new THREE.Color(0xc82333).convertSRGBToLinear();
-            const nvzMat = new THREE.MeshStandardMaterial({ color: nvzColor, roughness: 0.72 });
+            // Non-Volley Zones (Kitchen) — dark red on both sides of net
+            const kitchenMat = new THREE.MeshStandardMaterial({ color: 0x5e1111, roughness: 0.75 });
             [-1, 1].forEach((side) => {
-                const nvzGeo = new THREE.PlaneGeometry(COURT.WIDTH, COURT.KITCHEN_Z);
-                const nvz = new THREE.Mesh(nvzGeo, nvzMat);
-                nvz.rotation.x = -Math.PI / 2;
-                nvz.position.set(0, 0.002, side * (COURT.KITCHEN_Z * 0.5));
-                nvz.receiveShadow = true;
-                scene.add(nvz);
+                const kitchen = new THREE.Mesh(
+                    new THREE.PlaneGeometry(COURT.WIDTH, COURT.KITCHEN_Z),
+                    kitchenMat
+                );
+                kitchen.rotation.x = -Math.PI / 2;
+                kitchen.position.set(0, 0.002, side * (COURT.KITCHEN_Z * 0.5));
+                kitchen.receiveShadow = true;
+                scene.add(kitchen);
             });
 
+            // Official 5.08 cm (2-inch) white court lines
             const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-            const lw = 0.055;
-            function addLine(w, l, x, z) {
-                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, l), lineMat);
-                mesh.rotation.x = -Math.PI / 2;
-                mesh.position.set(x, 0.005, z);
-                scene.add(mesh);
+            const lineW = 0.0508;
+
+            function addCourtLine(w, l, x, z) {
+                const line = new THREE.Mesh(new THREE.PlaneGeometry(w, l), lineMat);
+                line.rotation.x = -Math.PI / 2;
+                line.position.set(x, 0.005, z);
+                scene.add(line);
             }
 
-            addLine(lw, COURT.LENGTH + lw, -COURT.HALF_W, 0);
-            addLine(lw, COURT.LENGTH + lw, COURT.HALF_W, 0);
-            addLine(COURT.WIDTH + lw, lw, 0, -COURT.HALF_L);
-            addLine(COURT.WIDTH + lw, lw, 0, COURT.HALF_L);
+            // Sidelines & Baselines
+            addCourtLine(lineW, COURT.LENGTH + lineW, -COURT.HALF_W, 0);
+            addCourtLine(lineW, COURT.LENGTH + lineW, COURT.HALF_W, 0);
+            addCourtLine(COURT.WIDTH + lineW, lineW, 0, -COURT.HALF_L);
+            addCourtLine(COURT.WIDTH + lineW, lineW, 0, COURT.HALF_L);
 
-            addLine(COURT.WIDTH, lw, 0, -COURT.KITCHEN_Z);
-            addLine(COURT.WIDTH, lw, 0, COURT.KITCHEN_Z);
+            // Non-Volley (Kitchen) Lines
+            addCourtLine(COURT.WIDTH + lineW, lineW, 0, -COURT.KITCHEN_Z);
+            addCourtLine(COURT.WIDTH + lineW, lineW, 0, COURT.KITCHEN_Z);
 
-            const serviceLen = COURT.HALF_L - COURT.KITCHEN_Z;
-            const serviceCenterZ = COURT.KITCHEN_Z + serviceLen * 0.5;
-            addLine(lw, serviceLen, 0, -serviceCenterZ);
-            addLine(lw, serviceLen, 0, serviceCenterZ);
+            // Centerlines (between Kitchen line and Baseline on each side)
+            const serviceBoxLen = COURT.HALF_L - COURT.KITCHEN_Z;
+            const serviceBoxCenterZ = COURT.KITCHEN_Z + serviceBoxLen * 0.5;
+            addCourtLine(lineW, serviceBoxLen, 0, -serviceBoxCenterZ);
+            addCourtLine(lineW, serviceBoxLen, 0, serviceBoxCenterZ);
 
-            function createSidelineTextMesh(rotateSign) {
-                const c = document.createElement('canvas');
-                c.width = 1400;
-                c.height = 140;
-                const ctx = c.getContext('2d');
-                ctx.clearRect(0, 0, c.width, c.height);
-                ctx.font = '900 54px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-                ctx.fillText('CLUB DE PICKLEBALL DE BROMONT', c.width / 2, c.height / 2);
-                const tex = new THREE.CanvasTexture(c);
-                tex.anisotropy = 4;
-                const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
-                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 0.84), mat);
-                mesh.rotation.x = -Math.PI / 2;
-                mesh.rotation.z = rotateSign * (Math.PI / 2);
-                return mesh;
-            }
-
-            const leftText = createSidelineTextMesh(1);
-            leftText.position.set(-COURT.HALF_W - 0.72, 0.005, 0);
-            scene.add(leftText);
-
-            const rightText = createSidelineTextMesh(-1);
-            rightText.position.set(COURT.HALF_W + 0.72, 0.005, 0);
-            scene.add(rightText);
-
-            const postGeo = new THREE.CylinderGeometry(0.045, 0.045, 1.02, 16);
-            const postMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.35 });
-            [-COURT.HALF_W - 0.25, COURT.HALF_W + 0.25].forEach((px) => {
-                const post = new THREE.Mesh(postGeo, postMat);
-                post.position.set(px, 0.51, 0);
+            // Net Posts & Center Strap
+            const postMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+            const postX = COURT.HALF_W + 0.30;
+            [-postX, postX].forEach((px) => {
+                const post = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.045, 0.045, COURT.NET_HEIGHT_POST + 0.06, 14),
+                    postMat
+                );
+                post.position.set(px, (COURT.NET_HEIGHT_POST + 0.06) * 0.5, 0);
                 post.castShadow = true;
                 scene.add(post);
+
+                const cap = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.052, 12, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 })
+                );
+                cap.position.set(px, COURT.NET_HEIGHT_POST + 0.06, 0);
+                scene.add(cap);
             });
 
+            // Tensioned Net Mesh & White Top Tape
+            const netSpan = postX * 2;
             const netCanvas = document.createElement('canvas');
             netCanvas.width = 512;
             netCanvas.height = 128;
-            const nctx = netCanvas.getContext('2d');
-            nctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
-            nctx.fillRect(0, 0, 512, 128);
-            nctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-            nctx.lineWidth = 2;
-            for (let x = 0; x < 512; x += 10) {
-                nctx.beginPath(); nctx.moveTo(x, 0); nctx.lineTo(x, 128); nctx.stroke();
+            const nCtx = netCanvas.getContext('2d');
+            nCtx.clearRect(0, 0, 512, 128);
+            nCtx.strokeStyle = 'rgba(15, 23, 42, 0.88)';
+            nCtx.lineWidth = 2;
+            for (let x = 0; x <= 512; x += 8) {
+                nCtx.beginPath();
+                nCtx.moveTo(x, 0);
+                nCtx.lineTo(x, 128);
+                nCtx.stroke();
             }
-            for (let y = 0; y < 128; y += 10) {
-                nctx.beginPath(); nctx.moveTo(0, y); nctx.lineTo(512, y); nctx.stroke();
+            for (let y = 0; y <= 128; y += 8) {
+                nCtx.beginPath();
+                nCtx.moveTo(0, y);
+                nCtx.lineTo(512, y);
+                nCtx.stroke();
             }
             const netTex = new THREE.CanvasTexture(netCanvas);
             netTex.wrapS = THREE.RepeatWrapping;
-            netTex.repeat.set(4, 1);
+            netTex.wrapT = THREE.RepeatWrapping;
+            netTex.repeat.set(8, 2);
 
+            const netH = COURT.NET_HEIGHT_CENTER - 0.08;
             const netMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(COURT.WIDTH + 0.5, 0.76),
-                new THREE.MeshStandardMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide })
+                new THREE.PlaneGeometry(netSpan, netH),
+                new THREE.MeshStandardMaterial({
+                    map: netTex,
+                    transparent: true,
+                    side: THREE.DoubleSide,
+                    roughness: 0.8
+                })
             );
-            netMesh.position.set(0, 0.48, 0);
+            netMesh.position.set(0, 0.08 + netH * 0.5, 0);
+            netMesh.castShadow = true;
             scene.add(netMesh);
 
-            const tape = new THREE.Mesh(
-                new THREE.BoxGeometry(COURT.WIDTH + 0.5, 0.055, 0.03),
-                new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+            const topTape = new THREE.Mesh(
+                new THREE.BoxGeometry(netSpan, 0.05, 0.024),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
             );
-            tape.position.set(0, COURT.NET_HEIGHT_CENTER, 0);
-            tape.castShadow = true;
-            scene.add(tape);
+            topTape.position.set(0, COURT.NET_HEIGHT_CENTER, 0);
+            topTape.castShadow = true;
+            scene.add(topTape);
 
-            const strap = new THREE.Mesh(
-                new THREE.BoxGeometry(0.05, COURT.NET_HEIGHT_CENTER, 0.035),
-                new THREE.MeshStandardMaterial({ color: 0xffffff })
+            const centerStrap = new THREE.Mesh(
+                new THREE.BoxGeometry(0.05, COURT.NET_HEIGHT_CENTER, 0.028),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
             );
-            strap.position.set(0, COURT.NET_HEIGHT_CENTER * 0.5, 0);
-            scene.add(strap);
+            centerStrap.position.set(0, COURT.NET_HEIGHT_CENTER * 0.5, 0);
+            scene.add(centerStrap);
+
+            // Club de Pickleball de Bromont Perimeter Banners
+            function createBannerTexture(text) {
+                const c = document.createElement('canvas');
+                c.width = 1024;
+                c.height = 160;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 10;
+                ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+
+                ctx.fillStyle = '#34d399';
+                ctx.font = '900 44px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, c.width / 2, c.height / 2);
+                const tex = new THREE.CanvasTexture(c);
+                tex.anisotropy = 4;
+                return tex;
+            }
+
+            const bannerTex = createBannerTexture('Club de pickleball de Bromont');
+            const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.55 });
+
+            const backBanner = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.85, 0.12), bannerMat);
+            backBanner.position.set(0, 0.425, -8.85);
+            backBanner.receiveShadow = true;
+            scene.add(backBanner);
         }
 
-        buildCourt();
+        buildPickleballCourt();
 
         // =========================================================================
-        // 6. STADIUM BLEACHERS & REALISTIC SEATED SPECTATORS
+        // 6. STADIUM BLEACHERS & INSTANCED SEATED SPECTATORS (LOW CPU DRAW CALLS)
         // =========================================================================
         const spectators = [];
         let crowdCheerTimer = 0;
         let spectatorsSettled = false;
+        let spectatorInstancedParts = null;
 
         function buildStadiumSpectators() {
             const bleacherFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.35 });
             const benchPlankMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.45 });
             const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.7 });
-            const shoeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
 
             const shirtColors = [0x1e3a8a, 0x0f766e, 0xf8fafc, 0x334155, 0x0369a1, 0xb45309, 0x15803d, 0x475569];
             const pantsColors = [0x1e293b, 0x334155, 0xd6d3d1, 0x0f172a, 0x78716c];
             const skinTones = [0xfcd34d, 0xf5d0a9, 0xe0ac69, 0xc68642, 0x8d5524];
             const hairColors = [0x1e1b18, 0x451a03, 0x78350f, 0xd97706, 0x94a3b8];
 
-            const shirtMats = shirtColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }));
-            const pantsMats = pantsColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78 }));
-            const skinMats = skinTones.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.62 }));
-            const hairMats = hairColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
-            const capMats = shirtColors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
-
-            // Shared geometries across all ~60 spectators to minimize GPU buffers and draw overhead
-            const sharedGeo = {
-                post: new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8),
-                thigh: new THREE.CylinderGeometry(0.055, 0.048, 0.24, 8),
-                knee: new THREE.SphereGeometry(0.048, 8, 6),
-                shin: new THREE.CylinderGeometry(0.046, 0.038, 0.24, 8),
-                shoe: new THREE.BoxGeometry(0.085, 0.05, 0.15),
-                torso: new THREE.CylinderGeometry(0.165, 0.135, 0.42, 12),
-                shoulders: new THREE.SphereGeometry(0.168, 12, 8),
-                neck: new THREE.CylinderGeometry(0.055, 0.065, 0.08, 8),
-                head: new THREE.SphereGeometry(0.135, 12, 12),
-                hairCap: new THREE.SphereGeometry(0.142, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-                brim: new THREE.CylinderGeometry(0.145, 0.175, 0.015, 12, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
-                sleeve: new THREE.CylinderGeometry(0.048, 0.044, 0.11, 8),
-                upperArm: new THREE.CylinderGeometry(0.041, 0.036, 0.14, 8),
-                forearm: new THREE.CylinderGeometry(0.035, 0.029, 0.19, 8),
-                hand: new THREE.SphereGeometry(0.034, 8, 8)
-            };
+            const postGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8);
+            const seatSpecs = [];
 
             function buildBleacherStand(width, posX, posZ, rotY, seatCount) {
                 const stand = new THREE.Group();
@@ -870,10 +884,12 @@
                 frontRail.position.set(0, 0.72, 0.08);
                 stand.add(frontRail);
                 [-width * 0.46, 0, width * 0.46].forEach((rx) => {
-                    const post = new THREE.Mesh(sharedGeo.post, railMat);
+                    const post = new THREE.Mesh(postGeo, railMat);
                     post.position.set(rx, 0.36, 0.08);
                     stand.add(post);
                 });
+
+                stand.updateMatrixWorld(true);
 
                 for (let row = 0; row < 2; row++) {
                     const seatY = 0.48 + row * 0.46;
@@ -883,113 +899,16 @@
                     for (let i = 0; i < seatCount; i++) {
                         if ((row + i) % 5 === 3) continue;
                         const sx = -((width - 1.1) * 0.5) + i * spacing + (Math.random() - 0.5) * 0.12;
-                        const spec = new THREE.Group();
-                        spec.position.set(sx, seatY, seatZ);
-
-                        const shirtMat = shirtMats[(i * 3 + row * 5) % shirtMats.length];
-                        const pantsMat = pantsMats[(i + row * 2) % pantsMats.length];
-                        const skinMat = skinMats[(i * 2 + row) % skinMats.length];
-                        const hairMat = hairMats[(i + row * 3) % hairMats.length];
-
-                        [-0.085, 0.085].forEach((lx) => {
-                            const thigh = new THREE.Mesh(sharedGeo.thigh, pantsMat);
-                            thigh.rotation.x = Math.PI / 2.05;
-                            thigh.position.set(lx, 0.09, 0.13);
-                            spec.add(thigh);
-
-                            const knee = new THREE.Mesh(sharedGeo.knee, pantsMat);
-                            knee.position.set(lx, 0.08, 0.24);
-                            spec.add(knee);
-
-                            const shin = new THREE.Mesh(sharedGeo.shin, pantsMat);
-                            shin.position.set(lx, -0.04, 0.24);
-                            spec.add(shin);
-
-                            const shoe = new THREE.Mesh(sharedGeo.shoe, shoeMat);
-                            shoe.position.set(lx, -0.16, 0.27);
-                            spec.add(shoe);
-                        });
-
-                        const torso = new THREE.Mesh(sharedGeo.torso, shirtMat);
-                        torso.position.y = 0.27;
-                        torso.scale.set(1.12, 1, 0.72);
-                        spec.add(torso);
-
-                        const shoulders = new THREE.Mesh(sharedGeo.shoulders, shirtMat);
-                        shoulders.position.y = 0.45;
-                        shoulders.scale.set(1.15, 0.46, 0.76);
-                        spec.add(shoulders);
-
-                        const neck = new THREE.Mesh(sharedGeo.neck, skinMat);
-                        neck.position.y = 0.51;
-                        spec.add(neck);
-
-                        const head = new THREE.Mesh(sharedGeo.head, skinMat);
-                        head.position.y = 0.65;
-                        head.scale.set(0.95, 1.05, 0.98);
-                        spec.add(head);
-
-                        const hairCap = new THREE.Mesh(sharedGeo.hairCap, hairMat);
-                        hairCap.position.y = 0.66;
-                        spec.add(hairCap);
-
-                        if (Math.random() < 0.28) {
-                            const capMat = capMats[Math.floor(Math.random() * capMats.length)];
-                            const brim = new THREE.Mesh(sharedGeo.brim, capMat);
-                            brim.position.set(0, 0.71, 0.065);
-                            spec.add(brim);
-                        }
-
-                        const leftArmPivot = new THREE.Group();
-                        leftArmPivot.position.set(0.20, 0.44, 0.02);
-                        const lSleeve = new THREE.Mesh(sharedGeo.sleeve, shirtMat);
-                        lSleeve.position.y = -0.05;
-                        leftArmPivot.add(lSleeve);
-                        const lUpper = new THREE.Mesh(sharedGeo.upperArm, skinMat);
-                        lUpper.position.y = -0.15;
-                        leftArmPivot.add(lUpper);
-
-                        const leftElbow = new THREE.Group();
-                        leftElbow.position.set(0, -0.22, 0);
-                        const lForearm = new THREE.Mesh(sharedGeo.forearm, skinMat);
-                        lForearm.position.y = -0.095;
-                        leftElbow.add(lForearm);
-                        const lHand = new THREE.Mesh(sharedGeo.hand, skinMat);
-                        lHand.position.y = -0.195;
-                        lHand.scale.set(0.85, 1.15, 0.7);
-                        leftElbow.add(lHand);
-                        leftArmPivot.add(leftElbow);
-                        spec.add(leftArmPivot);
-
-                        const rightArmPivot = new THREE.Group();
-                        rightArmPivot.position.set(-0.20, 0.44, 0.02);
-                        const rSleeve = new THREE.Mesh(sharedGeo.sleeve, shirtMat);
-                        rSleeve.position.y = -0.05;
-                        rightArmPivot.add(rSleeve);
-                        const rUpper = new THREE.Mesh(sharedGeo.upperArm, skinMat);
-                        rUpper.position.y = -0.15;
-                        rightArmPivot.add(rUpper);
-
-                        const rightElbow = new THREE.Group();
-                        rightElbow.position.set(0, -0.22, 0);
-                        const rForearm = new THREE.Mesh(sharedGeo.forearm, skinMat);
-                        rForearm.position.y = -0.095;
-                        rightElbow.add(rForearm);
-                        const rHand = new THREE.Mesh(sharedGeo.hand, skinMat);
-                        rHand.position.y = -0.195;
-                        rHand.scale.set(0.85, 1.15, 0.7);
-                        rightElbow.add(rHand);
-                        rightArmPivot.add(rightElbow);
-                        spec.add(rightArmPivot);
-
-                        stand.add(spec);
-                        spectators.push({
-                            mesh: spec,
-                            baseY: seatY,
-                            leftArm: leftArmPivot,
-                            rightArm: rightArmPivot,
-                            leftElbow,
-                            rightElbow,
+                        const worldPos = new THREE.Vector3(sx, seatY, seatZ).applyMatrix4(stand.matrixWorld);
+                        seatSpecs.push({
+                            worldPos,
+                            rotY,
+                            shirtColor: new THREE.Color(shirtColors[(i * 3 + row * 5) % shirtColors.length]),
+                            pantsColor: new THREE.Color(pantsColors[(i + row * 2) % pantsColors.length]),
+                            skinColor: new THREE.Color(skinTones[(i * 2 + row) % skinTones.length]),
+                            hairColor: new THREE.Color(hairColors[(i + row * 3) % hairColors.length]),
+                            hasCap: Math.random() < 0.28,
+                            capColor: new THREE.Color(shirtColors[Math.floor(Math.random() * shirtColors.length)]),
                             phase: Math.random() * Math.PI * 2,
                             speed: 5.5 + Math.random() * 2.5,
                             raiseStyle: Math.random() < 0.25
@@ -1001,45 +920,203 @@
             buildBleacherStand(11.6, -5.85, 0, Math.PI / 2, 14);
             buildBleacherStand(11.6, 5.85, 0, -Math.PI / 2, 14);
             buildBleacherStand(8.4, 0, -9.85, 0, 11);
+
+            const count = seatSpecs.length;
+            const stdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+
+            const parts = {
+                thigh: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.048, 0.24, 8), stdMat, count * 2),
+                knee: new THREE.InstancedMesh(new THREE.SphereGeometry(0.048, 8, 6), stdMat, count * 2),
+                shin: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.046, 0.038, 0.24, 8), stdMat, count * 2),
+                shoe: new THREE.InstancedMesh(new THREE.BoxGeometry(0.085, 0.05, 0.15), shoeMat, count * 2),
+                torso: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.165, 0.135, 0.42, 12), stdMat, count),
+                shoulders: new THREE.InstancedMesh(new THREE.SphereGeometry(0.168, 12, 8), stdMat, count),
+                neck: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.065, 0.08, 8), stdMat, count),
+                head: new THREE.InstancedMesh(new THREE.SphereGeometry(0.135, 12, 12), stdMat, count),
+                hairCap: new THREE.InstancedMesh(new THREE.SphereGeometry(0.142, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), stdMat, count),
+                brim: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.145, 0.175, 0.015, 12, 1, false, -Math.PI * 0.35, Math.PI * 0.7), stdMat, count),
+                sleeve: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.048, 0.044, 0.11, 8), stdMat, count * 2),
+                upperArm: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.041, 0.036, 0.14, 8), stdMat, count * 2),
+                forearm: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.029, 0.19, 8), stdMat, count * 2),
+                hand: new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 8, 8), stdMat, count * 2)
+            };
+
+            Object.values(parts).forEach((im) => {
+                im.frustumCulled = false;
+                scene.add(im);
+            });
+
+            const rootDummy = new THREE.Object3D();
+            const childDummy = new THREE.Object3D();
+            const outMat = new THREE.Matrix4();
+
+            function setPartMatrix(im, idx, parentMat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+                childDummy.position.set(x, y, z);
+                childDummy.rotation.set(rx, ry, rz);
+                childDummy.scale.set(sx, sy, sz);
+                childDummy.updateMatrix();
+                outMat.multiplyMatrices(parentMat, childDummy.matrix);
+                im.setMatrixAt(idx, outMat);
+            }
+
+            seatSpecs.forEach((s, idx) => {
+                rootDummy.position.copy(s.worldPos);
+                rootDummy.rotation.set(0, s.rotY, 0);
+                rootDummy.scale.set(1, 1, 1);
+                rootDummy.updateMatrix();
+                const pMat = rootDummy.matrix;
+
+                [-0.085, 0.085].forEach((lx, legSide) => {
+                    const lIdx = idx * 2 + legSide;
+                    setPartMatrix(parts.thigh, lIdx, pMat, lx, 0.09, 0.13, Math.PI / 2.05, 0, 0);
+                    setPartMatrix(parts.knee, lIdx, pMat, lx, 0.08, 0.24);
+                    setPartMatrix(parts.shin, lIdx, pMat, lx, -0.04, 0.24);
+                    setPartMatrix(parts.shoe, lIdx, pMat, lx, -0.16, 0.27);
+                    parts.thigh.setColorAt(lIdx, s.pantsColor);
+                    parts.knee.setColorAt(lIdx, s.pantsColor);
+                    parts.shin.setColorAt(lIdx, s.pantsColor);
+                });
+
+                setPartMatrix(parts.torso, idx, pMat, 0, 0.27, 0, 0, 0, 0, 1.12, 1, 0.72);
+                setPartMatrix(parts.shoulders, idx, pMat, 0, 0.45, 0, 0, 0, 0, 1.15, 0.46, 0.76);
+                setPartMatrix(parts.neck, idx, pMat, 0, 0.51, 0);
+                setPartMatrix(parts.head, idx, pMat, 0, 0.65, 0, 0, 0, 0, 0.95, 1.05, 0.98);
+                setPartMatrix(parts.hairCap, idx, pMat, 0, 0.66, 0);
+                if (s.hasCap) {
+                    setPartMatrix(parts.brim, idx, pMat, 0, 0.71, 0.065);
+                } else {
+                    setPartMatrix(parts.brim, idx, pMat, 0, -100, 0, 0, 0, 0, 0.001, 0.001, 0.001);
+                }
+
+                parts.torso.setColorAt(idx, s.shirtColor);
+                parts.shoulders.setColorAt(idx, s.shirtColor);
+                parts.neck.setColorAt(idx, s.skinColor);
+                parts.head.setColorAt(idx, s.skinColor);
+                parts.hairCap.setColorAt(idx, s.hairColor);
+                parts.brim.setColorAt(idx, s.capColor);
+
+                [0, 1].forEach((armSide) => {
+                    const aIdx = idx * 2 + armSide;
+                    parts.sleeve.setColorAt(aIdx, s.shirtColor);
+                    parts.upperArm.setColorAt(aIdx, s.skinColor);
+                    parts.forearm.setColorAt(aIdx, s.skinColor);
+                    parts.hand.setColorAt(aIdx, s.skinColor);
+                });
+
+                spectators.push({
+                    idx,
+                    worldPos: s.worldPos,
+                    rotY: s.rotY,
+                    hasCap: s.hasCap,
+                    phase: s.phase,
+                    speed: s.speed,
+                    raiseStyle: s.raiseStyle
+                });
+            });
+
+            Object.values(parts).forEach((im) => {
+                im.instanceMatrix.needsUpdate = true;
+                if (im.instanceColor) im.instanceColor.needsUpdate = true;
+            });
+
+            spectatorInstancedParts = { parts, rootDummy, childDummy, outMat, shoulderObj: new THREE.Object3D(), elbowObj: new THREE.Object3D(), shoulderMat: new THREE.Matrix4(), elbowMat: new THREE.Matrix4() };
         }
 
         buildStadiumSpectators();
 
         function updateSpectators(t) {
+            if (!spectatorInstancedParts) return;
             const cheering = crowdCheerTimer > 0;
             if (!cheering && spectatorsSettled) return;
             spectatorsSettled = !cheering;
 
-            for (const s of spectators) {
+            const { parts, rootDummy, childDummy, outMat, shoulderObj, elbowObj, shoulderMat, elbowMat } = spectatorInstancedParts;
+
+            function setRelMatrix(im, idx, parentMat, x, y, z, sx = 1, sy = 1, sz = 1) {
+                childDummy.position.set(x, y, z);
+                childDummy.rotation.set(0, 0, 0);
+                childDummy.scale.set(sx, sy, sz);
+                childDummy.updateMatrix();
+                outMat.multiplyMatrices(parentMat, childDummy.matrix);
+                im.setMatrixAt(idx, outMat);
+            }
+
+            for (let i = 0; i < spectators.length; i++) {
+                const s = spectators[i];
+                const idx = s.idx;
+                const bounceY = cheering ? Math.abs(Math.sin(t * s.speed + s.phase)) * 0.11 : 0;
+
+                rootDummy.position.set(s.worldPos.x, s.worldPos.y + bounceY, s.worldPos.z);
+                rootDummy.rotation.set(0, s.rotY, 0);
+                rootDummy.scale.set(1, 1, 1);
+                rootDummy.updateMatrix();
+                const pMat = rootDummy.matrix;
+
+                setRelMatrix(parts.torso, idx, pMat, 0, 0.27, 0, 1.12, 1, 0.72);
+                setRelMatrix(parts.shoulders, idx, pMat, 0, 0.45, 0, 1.15, 0.46, 0.76);
+                setRelMatrix(parts.neck, idx, pMat, 0, 0.51, 0);
+                setRelMatrix(parts.head, idx, pMat, 0, 0.65, 0, 0.95, 1.05, 0.98);
+                setRelMatrix(parts.hairCap, idx, pMat, 0, 0.66, 0);
+                if (s.hasCap) {
+                    setRelMatrix(parts.brim, idx, pMat, 0, 0.71, 0.065);
+                }
+
+                let lRotX, rRotX, lRotZ, rRotZ, elbowRotX;
                 if (cheering) {
-                    const bounce = Math.abs(Math.sin(t * s.speed + s.phase));
-                    s.mesh.position.y = s.baseY + bounce * 0.11;
                     if (s.raiseStyle) {
-                        s.leftArm.rotation.x = -2.45 + Math.sin(t * 11 + s.phase) * 0.18;
-                        s.rightArm.rotation.x = -2.45 + Math.cos(t * 11 + s.phase) * 0.18;
-                        s.leftArm.rotation.z = -0.25;
-                        s.rightArm.rotation.z = 0.25;
-                        s.leftElbow.rotation.x = -0.35;
-                        s.rightElbow.rotation.x = -0.35;
+                        lRotX = -2.45 + Math.sin(t * 11 + s.phase) * 0.18;
+                        rRotX = -2.45 + Math.cos(t * 11 + s.phase) * 0.18;
+                        lRotZ = -0.25;
+                        rRotZ = 0.25;
+                        elbowRotX = -0.35;
                     } else {
                         const clap = Math.sin(t * 17 + s.phase);
-                        s.leftArm.rotation.x = -0.82;
-                        s.rightArm.rotation.x = -0.82;
-                        s.leftArm.rotation.z = 0.34 + clap * 0.16;
-                        s.rightArm.rotation.z = -0.34 - clap * 0.16;
-                        s.leftElbow.rotation.x = -1.25;
-                        s.rightElbow.rotation.x = -1.25;
+                        lRotX = -0.82;
+                        rRotX = -0.82;
+                        lRotZ = 0.34 + clap * 0.16;
+                        rRotZ = -0.34 - clap * 0.16;
+                        elbowRotX = -1.25;
                     }
                 } else {
-                    s.mesh.position.y = s.baseY;
-                    s.leftArm.rotation.x = -0.35;
-                    s.rightArm.rotation.x = -0.35;
-                    s.leftArm.rotation.z = 0.14;
-                    s.rightArm.rotation.z = -0.14;
-                    s.leftElbow.rotation.x = -0.85;
-                    s.rightElbow.rotation.x = -0.85;
+                    lRotX = -0.35;
+                    rRotX = -0.35;
+                    lRotZ = 0.14;
+                    rRotZ = -0.14;
+                    elbowRotX = -0.85;
                 }
+
+                [0, 1].forEach((side) => {
+                    const aIdx = idx * 2 + side;
+                    const isLeft = side === 0;
+                    shoulderObj.position.set(isLeft ? 0.20 : -0.20, 0.44, 0.02);
+                    shoulderObj.rotation.set(isLeft ? lRotX : rRotX, 0, isLeft ? lRotZ : rRotZ);
+                    shoulderObj.updateMatrix();
+                    shoulderMat.multiplyMatrices(pMat, shoulderObj.matrix);
+
+                    setRelMatrix(parts.sleeve, aIdx, shoulderMat, 0, -0.05, 0);
+                    setRelMatrix(parts.upperArm, aIdx, shoulderMat, 0, -0.15, 0);
+
+                    elbowObj.position.set(0, -0.22, 0);
+                    elbowObj.rotation.set(elbowRotX, 0, 0);
+                    elbowObj.updateMatrix();
+                    elbowMat.multiplyMatrices(shoulderMat, elbowObj.matrix);
+
+                    setRelMatrix(parts.forearm, aIdx, elbowMat, 0, -0.095, 0);
+                    setRelMatrix(parts.hand, aIdx, elbowMat, 0, -0.195, 0, 0.85, 1.15, 0.7);
+                });
             }
+
+            parts.torso.instanceMatrix.needsUpdate = true;
+            parts.shoulders.instanceMatrix.needsUpdate = true;
+            parts.neck.instanceMatrix.needsUpdate = true;
+            parts.head.instanceMatrix.needsUpdate = true;
+            parts.hairCap.instanceMatrix.needsUpdate = true;
+            parts.brim.instanceMatrix.needsUpdate = true;
+            parts.sleeve.instanceMatrix.needsUpdate = true;
+            parts.upperArm.instanceMatrix.needsUpdate = true;
+            parts.forearm.instanceMatrix.needsUpdate = true;
+            parts.hand.instanceMatrix.needsUpdate = true;
         }
 
         // =========================================================================
@@ -1893,6 +1970,11 @@
         // =========================================================================
         // 9. BALL PHYSICS & TWO-BOUNCE / KITCHEN / LINE RULES
         // =========================================================================
+        const _prevBallPos = new THREE.Vector3();
+        const _simPos = new THREE.Vector3();
+        const _simVel = new THREE.Vector3();
+        const _bestIntercept = new THREE.Vector3();
+
         function updateBallPhysics(dt) {
             if (!ball.active) {
                 ballMesh.position.copy(ball.pos);
@@ -1900,15 +1982,15 @@
                 return;
             }
 
-            const prevPos = ball.pos.clone();
+            _prevBallPos.copy(ball.pos);
             const mScale = getMotionScale();
             ball.vel.y += COURT.GRAVITY * mScale * mScale * dt;
             ball.pos.addScaledVector(ball.vel, dt);
 
-            if ((prevPos.z > 0 && ball.pos.z <= 0) || (prevPos.z < 0 && ball.pos.z >= 0)) {
-                const tCross = Math.abs(prevPos.z) / Math.max(0.0001, Math.abs(ball.pos.z - prevPos.z));
-                const crossX = prevPos.x + (ball.pos.x - prevPos.x) * tCross;
-                const crossY = prevPos.y + (ball.pos.y - prevPos.y) * tCross;
+            if ((_prevBallPos.z > 0 && ball.pos.z <= 0) || (_prevBallPos.z < 0 && ball.pos.z >= 0)) {
+                const tCross = Math.abs(_prevBallPos.z) / Math.max(0.0001, Math.abs(ball.pos.z - _prevBallPos.z));
+                const crossX = _prevBallPos.x + (ball.pos.x - _prevBallPos.x) * tCross;
+                const crossY = _prevBallPos.y + (ball.pos.y - _prevBallPos.y) * tCross;
 
                 const normX = Math.min(1, Math.abs(crossX) / COURT.HALF_W);
                 const netH = COURT.NET_HEIGHT_CENTER + (COURT.NET_HEIGHT_POST - COURT.NET_HEIGHT_CENTER) * (normX * normX);
@@ -1988,30 +2070,30 @@
         }
 
         function predictBallIntercept(targetSideSign) {
-            const simPos = ball.pos.clone();
-            const simVel = ball.vel.clone();
+            _simPos.copy(ball.pos);
+            _simVel.copy(ball.vel);
             const mScale = getMotionScale();
             const step = 0.025 / mScale;
-            let bestPoint = simPos.clone();
+            _bestIntercept.copy(_simPos);
 
             for (let t = 0; t < 1.65 / mScale; t += step) {
-                simVel.y += COURT.GRAVITY * mScale * mScale * step;
-                simPos.addScaledVector(simVel, step);
-                if (simPos.y <= COURT.BALL_RADIUS && simVel.y < 0) {
-                    simPos.y = COURT.BALL_RADIUS;
-                    simVel.y = Math.max(2.6 * mScale, Math.abs(simVel.y) * 0.74);
-                    simVel.x *= 0.90;
-                    simVel.z *= 0.90;
+                _simVel.y += COURT.GRAVITY * mScale * mScale * step;
+                _simPos.addScaledVector(_simVel, step);
+                if (_simPos.y <= COURT.BALL_RADIUS && _simVel.y < 0) {
+                    _simPos.y = COURT.BALL_RADIUS;
+                    _simVel.y = Math.max(2.6 * mScale, Math.abs(_simVel.y) * 0.74);
+                    _simVel.x *= 0.90;
+                    _simVel.z *= 0.90;
                 }
-                const onSide = targetSideSign > 0 ? simPos.z > 0.35 : simPos.z < -0.35;
+                const onSide = targetSideSign > 0 ? _simPos.z > 0.35 : _simPos.z < -0.35;
                 if (onSide) {
-                    bestPoint.copy(simPos);
-                    if (simPos.y <= 1.45 && Math.abs(simPos.z) <= COURT.HALF_L + 1.15) {
+                    _bestIntercept.copy(_simPos);
+                    if (_simPos.y <= 1.45 && Math.abs(_simPos.z) <= COURT.HALF_L + 1.15) {
                         break;
                     }
                 }
             }
-            return bestPoint;
+            return _bestIntercept;
         }
 
         // =========================================================================
@@ -2611,9 +2693,10 @@
                 return;
             }
 
-            // Throttle idle modal background frames to 30 FPS to keep mobile & desktop cool
+            // Cap active rendering at 60 FPS (and 30 FPS on idle modals) to keep phones & laptops cool
             const isIdleModal = !state.started || state.gameOver;
-            if (isIdleModal && (now - lastRenderTime) < 32) {
+            const minFrameInterval = isIdleModal ? 32 : 16.2;
+            if ((now - lastRenderTime) < minFrameInterval) {
                 return;
             }
             lastRenderTime = now;
