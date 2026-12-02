@@ -165,8 +165,8 @@
                     FAUTES IA
                 </label>
                 <div class="flex items-center gap-2">
-                    <input id="aiErrorSlider" type="range" min="0" max="0.60" step="0.01" value="0.11" class="w-24 sm:w-20">
-                    <span id="aiErrorVal" class="text-xs font-black text-white w-9 text-right">11%</span>
+                    <input id="aiErrorSlider" type="range" min="0" max="0.60" step="0.01" value="0.20" class="w-24 sm:w-20">
+                    <span id="aiErrorVal" class="text-xs font-black text-white w-9 text-right">20%</span>
                 </div>
             </div>
             <div class="flex items-center justify-between sm:justify-start gap-2 sm:border-l sm:border-white/15 sm:pl-3">
@@ -182,7 +182,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.95</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.96</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -1630,7 +1630,7 @@
             lastHitterId: null,
             serveTargetBoxRight: false,
             ballSpeedMult: 0.60,
-            aiErrorRate: 0.11,
+            aiErrorRate: 0.20,
             lobFrequency: 0.15,
             aiServeDelay: 0,
             pointOverTimer: 0,
