@@ -182,7 +182,7 @@
 
         <!-- Bottom Row: Discreet Version Tag + Mobile Settings Button -->
         <div class="w-full flex items-end justify-between gap-2">
-            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.96</span>
+            <span id="versionTag" class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white/35 select-none">v0.97</span>
             <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                 <button id="toggleSlidersBtn" type="button" class="lg:hidden rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 transition px-3.5 py-2.5 text-xs font-extrabold text-sky-300 border border-white/15 shadow-xl backdrop-blur-md">
                     ⚙️ <span id="settingsBtnText">RÉGLAGES</span>
@@ -614,7 +614,12 @@
 
         const BASE_CAM_POS = new THREE.Vector3(0, 7.6, 13.8);
         const BASE_CAM_LOOK = new THREE.Vector3(0, 0.55, -0.35);
-        let cameraZoom = 1.0;
+        const isPhoneDevice = isTouchDevice && Math.min(window.innerWidth, window.innerHeight) <= 768;
+        let cameraZoom = isPhoneDevice ? 1.35 : 1.0;
+        if (isPhoneDevice) {
+            document.getElementById('zoomSlider').value = '135';
+            document.getElementById('zoomVal').textContent = '135%';
+        }
 
         const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 120);
         camera.position.copy(BASE_CAM_POS);
